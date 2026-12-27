@@ -250,7 +250,12 @@
         <p class="hint">Los horarios de acá son los que van a sonar como notificación en tu celular (si activaste arriba) — y mientras tengas esta pantalla abierta, también avisan acá.</p>
         <input type="text" id="medName" placeholder="Nombre del medicamento">
         <input type="text" id="medDose" placeholder="Dosis (ej: 5 mg, media pastilla)">
-        <input type="text" id="medTimes" placeholder="Horarios separados por coma (ej: 08:00, 20:00)">
+        <label class="small">Horario (tocá el reloj para elegirlo; podés agregar más de uno por día)</label>
+        <div class="row2">
+          <input type="time" id="medTimeInput">
+          <button class="btn secondary" id="addMedTimeBtn" type="button">+ Agregar horario</button>
+        </div>
+        <div id="medTimesChips"></div>
         <button class="btn block" id="addMedBtn">Agregar medicación</button>
       </div>
       <div id="medsList"></div>
@@ -797,15 +802,35 @@ function playBeep(){
     setTimeout(function(){ o.stop(); ctx.close(); }, 350);
   }catch(e){}
 }
+var pendingMedTimes = [];
+function renderPendingMedTimes(){
+  var box = document.getElementById("medTimesChips");
+  if(pendingMedTimes.length === 0){ box.innerHTML = '<p class="hint" style="margin:4px 0;">Todavía no agregaste ningún horario.</p>'; return; }
+  box.innerHTML = pendingMedTimes.map(function(t){
+    return '<span class="doseChip" data-pendingtime="'+t+'">'+t+' ✕</span>';
+  }).join("");
+  box.querySelectorAll("[data-pendingtime]").forEach(function(chip){
+    chip.addEventListener("click", function(){
+      pendingMedTimes = pendingMedTimes.filter(function(t){ return t !== chip.getAttribute("data-pendingtime"); });
+      renderPendingMedTimes();
+    });
+  });
+}
+renderPendingMedTimes();
+document.getElementById("addMedTimeBtn").addEventListener("click", function(){
+  var v = document.getElementById("medTimeInput").value;
+  if(!v) return;
+  if(pendingMedTimes.indexOf(v) === -1){ pendingMedTimes.push(v); pendingMedTimes.sort(); }
+  document.getElementById("medTimeInput").value = "";
+  renderPendingMedTimes();
+});
 document.getElementById("addMedBtn").addEventListener("click", function(){
   var name = document.getElementById("medName").value.trim();
   var dose = document.getElementById("medDose").value.trim();
-  var timesRaw = document.getElementById("medTimes").value.trim();
-  if(!name || !timesRaw) return;
-  var times = timesRaw.split(",").map(function(t){ return t.trim(); }).filter(function(t){ return /^\d{1,2}:\d{2}$/.test(t); });
-  if(times.length === 0) return;
-  state.medications.push({ id: uid(), name: name, dose: dose, times: times });
-  document.getElementById("medName").value = ""; document.getElementById("medDose").value = ""; document.getElementById("medTimes").value = "";
+  if(!name || pendingMedTimes.length === 0) return;
+  state.medications.push({ id: uid(), name: name, dose: dose, times: pendingMedTimes.slice() });
+  document.getElementById("medName").value = ""; document.getElementById("medDose").value = "";
+  pendingMedTimes = []; renderPendingMedTimes();
   saveState(); renderMeds(); syncReminders();
 });
 function medKey(medId, time, date){ return date+"|"+medId+"|"+time; }
