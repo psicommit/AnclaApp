@@ -943,11 +943,17 @@ renderSleep();
 
 /* TURNOS / OBRA SOCIAL */
 var OS_LINKS = {
-  osde: {name:"OSDE", url:"https://www.osde.com.ar", note:"Entrá con tu usuario y buscá \"Cartilla médica\" o \"Turnos online\"."},
-  ioma: {name:"IOMA", url:"https://www.ioma.gba.gob.ar", note:"Entrá a \"Autogestión Afiliadas/os\" y buscá \"Turnos Online (TOL)\".", disc:"Si tu hijo/a tiene CUD, por la Ley 24.901 le corresponde cobertura 100% de las terapias indicadas (fonoaudiología, psicopedagogía, acompañante terapéutico, transporte, etc.). Si IOMA te la niega, te la demora o te la cubre solo parcial: 1) Hacé el reclamo por escrito (mesa de entradas o Autogestión) y guardá el número de expediente. 2) Si no responden o siguen sin cubrirlo, podés iniciar un amparo — es un recurso legal rápido para casos de salud. Pedí ayuda gratuita en el Colegio de Abogados de tu distrito, la Defensoría del Pueblo de la Provincia, o las asociaciones de \"Redes de apoyo\". Esto es información general, no reemplaza una consulta con un abogado."},
-  swiss: {name:"Swiss Medical", url:"https://www.swissmedical.com.ar", note:"Entrá a \"Mi Swiss Medical\" y buscá la sección Turnos."},
-  galeno: {name:"Galeno", url:"https://www.galeno.com.ar", note:"Buscá la cartilla médica o la app Galeno para turnos."},
-  medife: {name:"Medifé", url:"https://www.medife.com.ar", note:"Buscá \"Medifé Móvil\" o la web para turnos online."}
+  osde: {name:"OSDE", url:"https://www.osde.com.ar", phone:"0810-555-6733",
+    note:"Atención al socio: 0810-555-6733. Urgencias médicas las 24 hs: 0810-888-7788. Para sacar turno o ver la cartilla, entrá con tu usuario a la app \"OSDE Móvil\" o a osde.com.ar y buscá \"Turnos\" o \"Cartilla médica\"."},
+  ioma: {name:"IOMA", url:"https://www.ioma.gba.gob.ar", phone:"0810-999-4662",
+    note:"Atención telefónica: 0810-999-4662 (lunes a viernes de 8 a 20 hs). Emergencias: 0800-333-0995. El turno con un médico puntual se pide llamando al teléfono que figura en su ficha de la cartilla; para trámites en una delegación (como renovar la credencial) pedí turno antes en \"Turnos Online (TOL)\" desde la web.",
+    disc:"Si tu hijo/a tiene CUD, por la Ley 24.901 le corresponde cobertura 100% de las terapias indicadas (fonoaudiología, psicopedagogía, acompañante terapéutico, transporte, etc.). Si IOMA te la niega, te la demora o te la cubre solo parcial: 1) Hacé el reclamo por escrito (mesa de entradas o Autogestión) y guardá el número de expediente. 2) Si no responden o siguen sin cubrirlo, podés iniciar un amparo — es un recurso legal rápido para casos de salud. Pedí ayuda gratuita en el Colegio de Abogados de tu distrito, la Defensoría del Pueblo de la Provincia, o las asociaciones de \"Redes de apoyo\". Esto es información general, no reemplaza una consulta con un abogado."},
+  swiss: {name:"Swiss Medical", url:"https://www.swissmedical.com.ar", phone:"0800-777-7800",
+    note:"Urgencias y emergencias médicas las 24 hs: 0800-777-7800 (también 4344-1500). Para turnos, entrá con tu usuario a \"Mi Swiss Medical\" (web o app) y buscá la sección Turnos."},
+  galeno: {name:"Galeno", url:"https://www.galeno.com.ar", phone:"",
+    note:"El teléfono de atención cambia según tu plan (Oro, Plata, Azul o Blanca) y figura en el dorso de tu credencial — tenelo a mano. Para turnos y cartilla, entrá con tu usuario a galeno.com.ar o a la app Galeno."},
+  medife: {name:"Medifé", url:"https://www.medife.com.ar", phone:"",
+    note:"El teléfono de atención al afiliado figura en el dorso de tu credencial y en la app \"Medifé Móvil\" — ahí también sacás turnos y ves la cartilla."}
 };
 function osToggleOtherFields(v){
   document.getElementById("osOtherFields").style.display = (v === "otra" || !v) ? "block" : "none";
@@ -960,6 +966,18 @@ function osRenderQuickResult(v){
   if(o.disc){ html += '<div class="linkCard"><b>Si no te cubren un tratamiento por discapacidad</b><span>'+o.disc+'</span></div>'; }
   box.innerHTML = html;
 }
+function osSyncPhoneField(v){
+  var o = OS_LINKS[v];
+  var phoneInput = document.getElementById("osPhone");
+  if(o){
+    phoneInput.value = o.phone || "";
+    phoneInput.placeholder = o.phone ? "" : "No tenemos un único teléfono confiable para esta — fijate en el dorso de tu credencial";
+    phoneInput.readOnly = !!o.phone;
+  } else {
+    phoneInput.readOnly = false;
+    if(!state.obraSocial.phone || state.obraSocial.key !== v){ phoneInput.placeholder = "Teléfono (opcional, para tenerlo a mano)"; }
+  }
+}
 function fillOs(){
   var key = state.obraSocial.key || "";
   document.getElementById("osSelect").value = key;
@@ -968,11 +986,13 @@ function fillOs(){
   document.getElementById("osWeb").value = state.obraSocial.website||"";
   osToggleOtherFields(key);
   osRenderQuickResult(key);
+  osSyncPhoneField(key);
 }
 fillOs();
 document.getElementById("osSelect").addEventListener("change", function(){
   osToggleOtherFields(this.value);
   osRenderQuickResult(this.value);
+  osSyncPhoneField(this.value);
 });
 document.getElementById("saveOsBtn").addEventListener("click", function(){
   var key = document.getElementById("osSelect").value;
