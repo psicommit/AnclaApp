@@ -917,6 +917,12 @@ fillSleepRoutine();
 document.getElementById("saveSleepRoutineBtn").addEventListener("click", function(){
   state.sleepRoutine = { time: document.getElementById("sleepRoutineTime").value || "" };
   saveState(); checkSleepRoutine();
+  var btn = document.getElementById("saveSleepRoutineBtn");
+  if(btn._savedTimeout) clearTimeout(btn._savedTimeout);
+  var original = btn.getAttribute("data-original-text") || btn.textContent;
+  btn.setAttribute("data-original-text", original);
+  btn.textContent = "✓ Guardado";
+  btn._savedTimeout = setTimeout(function(){ btn.textContent = original; }, 1800);
 });
 function checkSleepRoutine(){
   var banner = document.getElementById("sleepRoutineBanner");
