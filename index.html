@@ -1488,7 +1488,9 @@ document.getElementById("enablePushBtn").addEventListener("click", function(){
       return;
     }
     setPushHint("Activando...");
-    navigator.serviceWorker.register("sw.js").then(function(reg){
+    navigator.serviceWorker.register("sw.js").then(function(){
+      return navigator.serviceWorker.ready;
+    }).then(function(reg){
       return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) });
     }).then(function(sub){
       return sb.from("push_subscriptions").upsert({
