@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ancla</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#4A7A9D">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Ancla">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+  :root{
+    --bg:#F4F1FC; --card:#FFFFFF; --primary:#6C5CE7; --primary-dark:#4B3FB0;
+    --accent:#00C2A8; --accent-dark:#009985; --warn:#FF7849; --text:#241F3A; --muted:#7A7496;
+    --border:#E8E3F8; --radius:20px;
+    --c1:#6C5CE7; --c2:#00C2A8; --c3:#FF7849; --c4:#FFB648; --c5:#FF5C97; --c6:#3DA9FC;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:linear-gradient(180deg,#F4F1FC 0%,#ECE6FB 100%);background-attachment:fixed;color:var(--text);line-height:1.5;}
+  #app{max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:30px;}
+  header{padding:30px 20px 26px;text-align:center;background:linear-gradient(135deg,var(--primary) 0%,var(--c6) 100%);border-radius:0 0 30px 30px;margin-bottom:8px;box-shadow:0 8px 24px rgba(76,60,180,0.25);}
+  header h1{font-size:1.5rem;margin:0 0 4px;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;}
+  header h1 svg{width:24px;height:24px;flex-shrink:0;}
+  header p{margin:0;color:rgba(255,255,255,0.88);font-size:0.88rem;}
+  main{padding:4px 16px 24px;}
+  .screen{display:none;}
+  .screen.active{display:block;animation:slideIn .28s ease;}
+  @keyframes slideIn{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+  .drawerItem{padding:13px 8px;border-bottom:1px solid var(--border);cursor:pointer;font-size:0.92rem;color:var(--text);display:flex;align-items:center;gap:10px;}
+  .drawerItem svg{width:18px;height:18px;flex-shrink:0;color:var(--primary-dark);}
+  .drawerItem:first-child{border-top:1px solid var(--border);}
+  .menuGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .menuCard{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px 10px;text-align:center;cursor:pointer;box-shadow:0 3px 14px rgba(76,60,140,0.08);transition:transform .12s ease;}
+  .menuCard:active{transform:scale(0.96);}
+  .menuCard .icWrap{width:46px;height:46px;border-radius:15px;background:var(--c1);display:flex;align-items:center;justify-content:center;margin:0 auto 8px;color:#fff;box-shadow:0 4px 10px rgba(0,0,0,0.12);}
+  .menuCard:nth-child(6n+2) .icWrap{background:var(--c2);}
+  .menuCard:nth-child(6n+3) .icWrap{background:var(--c3);}
+  .menuCard:nth-child(6n+4) .icWrap{background:var(--c4);}
+  .menuCard:nth-child(6n+5) .icWrap{background:var(--c5);}
+  .menuCard:nth-child(6n+0) .icWrap{background:var(--c6);}
+  .menuCard .icWrap svg{width:22px;height:22px;}
+  .menuCard .lb{font-weight:700;font-size:0.88rem;color:var(--text);}
+  .menuCard .lbSub{display:block;font-weight:400;font-size:0.72rem;color:var(--muted);margin-top:2px;}
+  .topbar{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+  .backBtn{background:#EFEAFB;border:none;color:var(--primary-dark);font-weight:700;border-radius:12px;padding:8px 12px;cursor:pointer;font-size:0.85rem;}
+  .screenTitle{font-size:1.1rem;color:var(--primary-dark);font-weight:800;display:flex;align-items:center;gap:8px;}
+  .screenTitle svg{width:19px;height:19px;flex-shrink:0;}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:14px;box-shadow:0 3px 16px rgba(76,60,140,0.07);}
+  h3{margin:0 0 6px;font-size:1rem;color:var(--primary-dark);}
+  p{margin:0 0 10px;}
+  .step{display:flex;gap:10px;margin-bottom:14px;}
+  .step .num{flex-shrink:0;width:28px;height:28px;border-radius:50%;background:#EFEAFB;color:var(--primary-dark);font-weight:800;display:flex;align-items:center;justify-content:center;font-size:0.9rem;}
+  .step .txt{font-size:0.95rem;}
+  .step .txt b{display:block;margin-bottom:2px;}
+  input[type=text],input[type=date],input[type=time],input[type=number],input[type=password],input[type=email],input[type=tel],textarea,select{width:100%;border:1.5px solid var(--border);border-radius:12px;padding:10px 12px;font-size:0.95rem;font-family:inherit;background:#FCFDFE;color:var(--text);margin-bottom:8px;box-sizing:border-box;}
+  textarea{resize:vertical;min-height:56px;}
+  input:focus,textarea:focus,select:focus{outline:2px solid var(--primary);border-color:var(--primary);}
+  label.small{font-size:0.78rem;color:var(--muted);display:block;margin:4px 0 2px;}
+  .btn{border:none;border-radius:14px;padding:12px 16px;font-size:0.95rem;font-weight:700;cursor:pointer;background:linear-gradient(135deg,var(--primary),var(--c6));color:white;box-shadow:0 5px 16px rgba(108,92,231,0.3);}
+  .btn.secondary{background:#EFEAFB;color:var(--primary-dark);box-shadow:none;}
+  .btn.accent{background:linear-gradient(135deg,var(--accent),#1FE0C4);box-shadow:0 5px 16px rgba(0,194,168,0.28);}
+  .btn.warn{background:linear-gradient(135deg,var(--warn),#FF9E6B);box-shadow:0 5px 16px rgba(255,120,73,0.28);}
+  .btn.block{width:100%;}
+  .btn.small{padding:7px 12px;font-size:0.82rem;border-radius:10px;}
+  .btn.text{background:none;box-shadow:none;color:var(--primary-dark);font-weight:600;padding:6px 2px 0;text-align:left;font-size:0.85rem;}
+  .vosTitleBtn{background:none;border:none;padding:0;margin:0;text-align:left;cursor:pointer;display:block;width:100%;}
+  .vosTitleBtn h3{color:var(--primary-dark);}
+  .icon-btn{background:none;border:none;font-size:1.05rem;color:var(--muted);cursor:pointer;padding:4px 6px;}
+  .row2{display:flex;gap:8px;}
+  .row2>*{flex:1;}
+  .entry{border-top:1px solid var(--border);padding:12px 0;}
+  .entry:first-child{border-top:none;}
+  .entry .meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
+  .entry .tag{font-size:0.72rem;font-weight:700;color:var(--primary-dark);background:#EFEAFB;padding:2px 9px;border-radius:999px;}
+  .entry .date{font-size:0.78rem;color:var(--muted);}
+  .entry h4{margin:4px 0 2px;font-size:0.98rem;}
+  .entry p{margin:0;font-size:0.9rem;color:var(--text);}
+  .empty-msg{color:var(--muted);text-align:center;padding:26px 10px;font-size:0.92rem;}
+  .linkCard{display:flex;flex-direction:column;gap:2px;padding:12px 0;border-top:1px solid var(--border);}
+  .linkCard:first-child{border-top:none;}
+  .linkCard a{color:var(--primary-dark);font-weight:700;text-decoration:none;font-size:0.98rem;}
+  .linkCard span{font-size:0.85rem;color:var(--muted);}
+  .hint{font-size:0.82rem;color:var(--muted);background:#F3EFFC;border-radius:12px;padding:10px 12px;margin-bottom:12px;}
+  .streak{font-size:2.2rem;font-weight:800;color:var(--accent-dark);text-align:center;margin:6px 0 2px;}
+  .streakLabel{text-align:center;color:var(--muted);font-size:0.85rem;margin-bottom:14px;}
+  .affirm{font-style:italic;color:var(--primary-dark);text-align:center;padding:4px 10px 0;font-size:0.95rem;}
+  .doseChip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--border);border-radius:999px;padding:6px 12px;margin:3px 4px 3px 0;font-size:0.85rem;cursor:pointer;background:#FCFDFE;}
+  .doseChip.due{border-color:var(--warn);background:#FDF1E6;color:var(--warn);font-weight:700;}
+  .doseChip.taken{border-color:var(--accent);background:#EAF7F0;color:var(--accent-dark);text-decoration:line-through;}
+  .sleepBar{display:flex;align-items:flex-end;gap:6px;height:90px;margin-bottom:8px;}
+  .sleepBar .bar{flex:1;background:#CFE3F2;border-radius:6px 6px 0 0;position:relative;min-width:14px;}
+  .sleepBar .bar .v{position:absolute;top:-16px;left:0;right:0;text-align:center;font-size:0.65rem;color:var(--muted);}
+  .sleepBar .bar .lbl{position:absolute;bottom:-16px;left:0;right:0;text-align:center;font-size:0.6rem;color:var(--muted);}
+  #alertBanner{display:none;background:#FDF1E6;border:1.5px solid var(--warn);color:#8A5A20;border-radius:14px;padding:10px 14px;margin-bottom:12px;font-weight:700;font-size:0.9rem;}
+  .diagChoice{display:flex;align-items:center;gap:10px;padding:12px 4px;border-bottom:1px solid var(--border);font-size:0.95rem;cursor:pointer;}
+  .diagChoice:last-child{border-bottom:none;}
+  .diagChoice input[type=checkbox]{width:20px;height:20px;flex-shrink:0;margin:0;}
+  .srcNote{font-size:0.76rem;color:var(--muted);margin:-6px 0 12px;}
+  .srcNote a{color:var(--primary-dark);font-weight:600;text-decoration:none;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="splashScreen" style="position:fixed;inset:0;background:var(--bg);z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center;">
+    <div style="margin-bottom:10px;color:var(--primary-dark);" aria-hidden="true"><svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.6" r="2.1"/><line x1="12" y1="6.7" x2="12" y2="19"/><line x1="7.5" y1="9.5" x2="16.5" y2="9.5"/><path d="M4.5 13c0 4.2 3.2 7.6 7.5 8c4.3-.4 7.5-3.8 7.5-8"/><path d="M4.5 13c-.9.3-1.6 1-1.9 1.9"/><path d="M19.5 13c.9.3 1.6 1 1.9 1.9"/><circle cx="4.5" cy="13" r="1" fill="currentColor" stroke="none"/><circle cx="19.5" cy="13" r="1" fill="currentColor" stroke="none"/></svg></div>
+    <h1 style="color:var(--primary-dark);margin:0 0 6px;font-size:1.6rem;">Ancla</h1>
+    <p style="color:var(--muted);font-style:italic;margin:0 0 18px;">Tu lugar seguro.</p>
+    <p style="max-width:320px;margin:0 0 26px;font-size:0.95rem;color:var(--text);">Información, organización del día a día y acompañamiento para padres y madres de niños con autismo y TDAH.</p>
+    <button class="btn block" id="splashStartBtn" style="max-width:260px;">Comenzar</button>
+  </div>
+  <div id="tourOverlay" style="display:none;position:fixed;inset:0;background:var(--bg);z-index:150;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center;">
+    <div style="margin-bottom:14px;color:var(--primary-dark);" aria-hidden="true"><svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.6" r="2.1"/><line x1="12" y1="6.7" x2="12" y2="19"/><line x1="7.5" y1="9.5" x2="16.5" y2="9.5"/><path d="M4.5 13c0 4.2 3.2 7.6 7.5 8c4.3-.4 7.5-3.8 7.5-8"/><path d="M4.5 13c-.9.3-1.6 1-1.9 1.9"/><path d="M19.5 13c.9.3 1.6 1 1.9 1.9"/><circle cx="4.5" cy="13" r="1" fill="currentColor" stroke="none"/><circle cx="19.5" cy="13" r="1" fill="currentColor" stroke="none"/></svg></div>
+    <p id="tourText" style="max-width:360px;font-size:1.05rem;min-height:70px;margin:0 0 22px;"></p>
+    <div style="display:flex;gap:10px;max-width:320px;width:100%;">
+      <button class="btn secondary" id="tourSkipBtn" style="flex:1;">Saltar</button>
+      <button class="btn" id="tourNextBtn" style="flex:2;">Siguiente</button>
+    </div>
+  </div>
+  <div id="diagOverlay" style="display:none;position:fixed;inset:0;background:var(--bg);z-index:160;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center;overflow-y:auto;">
+    <div style="margin-bottom:14px;color:var(--primary-dark);" aria-hidden="true"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-4 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M12 9.3c-.9-1.1-2.7-.6-2.7.7 0 1.3 2.7 2.9 2.7 2.9s2.7-1.6 2.7-2.9c0-1.3-1.8-1.8-2.7-.7z" fill="currentColor" stroke="none"/></svg></div>
+    <h2 style="color:var(--primary-dark);margin:0 0 6px;font-size:1.2rem;">¿Qué diagnóstico tiene tu hijo/a?</h2>
+    <p style="max-width:340px;font-size:0.92rem;color:var(--muted);margin:0 0 18px;">Podés elegir más de uno. Esto nos ayuda a mostrarte el contenido más relevante en algunas pestañas — podés cambiarlo cuando quieras desde el menú.</p>
+    <div style="max-width:340px;width:100%;text-align:left;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:4px 14px;margin-bottom:18px;">
+      <label class="diagChoice"><input type="checkbox" id="diagAutismo"> Autismo (TEA)</label>
+      <label class="diagChoice"><input type="checkbox" id="diagTdah"> TDAH (con hiperactividad)</label>
+      <label class="diagChoice"><input type="checkbox" id="diagTda"> TDA (sin hiperactividad)</label>
+    </div>
+    <div style="display:flex;gap:10px;max-width:340px;width:100%;">
+      <button class="btn secondary" id="diagSkipBtn" style="flex:1;">Ahora no</button>
+      <button class="btn" id="diagContinueBtn" style="flex:2;">Continuar</button>
+    </div>
+  </div>
+  <div id="drawerOverlay" style="display:none;position:fixed;inset:0;background:rgba(46,51,56,0.45);z-index:120;"></div>
+  <div id="drawerPanel" style="position:fixed;top:0;right:-280px;width:260px;max-width:78vw;height:100%;background:var(--card);z-index:130;transition:right .25s ease;overflow-y:auto;padding:20px 16px;box-shadow:-6px 0 18px rgba(0,0,0,0.12);">
+    <div style="font-weight:800;color:var(--primary-dark);margin-bottom:10px;font-size:1.05rem;display:flex;align-items:center;gap:8px;"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.6" r="2.1"/><line x1="12" y1="6.7" x2="12" y2="19"/><line x1="7.5" y1="9.5" x2="16.5" y2="9.5"/><path d="M4.5 13c0 4.2 3.2 7.6 7.5 8c4.3-.4 7.5-3.8 7.5-8"/><path d="M4.5 13c-.9.3-1.6 1-1.9 1.9"/><path d="M19.5 13c.9.3 1.6 1 1.9 1.9"/><circle cx="4.5" cy="13" r="1" fill="currentColor" stroke="none"/><circle cx="19.5" cy="13" r="1" fill="currentColor" stroke="none"/></svg> Ancla</div>
+    <div class="drawerItem" data-go="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 10v9a1 1 0 0 0 1 1h3v-5h4v5h3a1 1 0 0 0 1-1v-9"/></svg> Inicio</div>
+    <div class="drawerItem" data-go="pasos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="14.5,9.5 10.5,10.5 9.5,14.5 13.5,13.5" fill="currentColor" stroke="none"/></svg> Primeros pasos</div>
+    <div class="drawerItem" data-go="cuaderno"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg> Cuaderno</div>
+    <div class="drawerItem" data-go="medico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><rect x="9" y="2.3" width="6" height="3" rx="1"/><path d="M9 12l2 2 4-4"/></svg> Para el médico</div>
+    <div class="drawerItem" data-go="medicacion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="9.5" width="17" height="7" rx="3.5" transform="rotate(-45 12 12)"/><line x1="9.5" y1="14.5" x2="14.5" y2="9.5"/></svg> Medicación</div>
+    <div class="drawerItem" data-go="sueno"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg> Sueño y descanso</div>
+    <div class="drawerItem" data-go="turnos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="13" rx="1.5"/><path d="M9 8V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg> Turnos y obra social</div>
+    <div class="drawerItem" data-go="documentos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/></svg> Documentos</div>
+    <div class="drawerItem" data-go="recrear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="6.3" y1="6.3" x2="17.7" y2="17.7"/><line x1="17.7" y1="6.3" x2="6.3" y2="17.7"/></svg> Para recrearse</div>
+    <div class="drawerItem" data-go="contactos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c0-1.7 1.3-3 3-3s3 1.3 3 3"/><line x1="14" y1="9" x2="18" y2="9"/><line x1="14" y1="13" x2="18" y2="13"/></svg> Contactos</div>
+    <div class="drawerItem" data-go="leyes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="3" x2="12" y2="19"/><line x1="5" y1="7" x2="19" y2="7"/><path d="M4 7l-2.5 5a2.5 2.5 0 0 0 5 0z"/><path d="M20 7l-2.5 5a2.5 2.5 0 0 0 5 0z"/><line x1="8" y1="21" x2="16" y2="21"/></svg> Leyes que ayudan</div>
+    <div class="drawerItem" data-go="beneficios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13a6 6 0 0 1 6-6h4.5a3.5 3.5 0 0 1 3.5 3.5V13a2 2 0 0 1-2 2h-1l-1 3h-2l-.5-2h-3L8 18H6l-.5-2A3 3 0 0 1 3 13z"/><circle cx="16" cy="10.5" r="0.8" fill="currentColor" stroke="none"/><line x1="9" y1="7" x2="9" y2="5"/></svg> Ayuda económica</div>
+    <div class="drawerItem" data-go="redes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3"/><circle cx="16" cy="10" r="2.6"/><path d="M4 20c0-3 2.5-5 5-5s5 2 5 5"/><path d="M13.5 20c.3-2.2 1.8-3.8 3.5-4.3"/></svg> Redes de apoyo</div>
+    <div class="drawerItem" data-go="orientacion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-4 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M12 9.3c-.9-1.1-2.7-.6-2.7.7 0 1.3 2.7 2.9 2.7 2.9s2.7-1.6 2.7-2.9c0-1.3-1.8-1.8-2.7-.7z" fill="currentColor" stroke="none"/></svg> Orientación y acompañamiento</div>
+    <div class="drawerItem" data-go="vos"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 21s-7.5-4.6-10-9.3C.5 8 2 4.5 5.5 4 8 3.6 10 5 12 7.5 14 5 16 3.6 18.5 4 22 4.5 23.5 8 22 11.7 19.5 16.4 12 21 12 21z"/></svg> Para vos</div>
+    <div class="drawerItem" data-go="diagnostico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="16" cy="17" r="2"/></svg> Diagnóstico</div>
+  </div>
+  <header style="position:relative;">
+    <button id="menuToggleBtn" style="position:absolute;top:14px;right:10px;background:none;border:none;color:var(--primary-dark);cursor:pointer;padding:8px 10px;display:flex;align-items:center;"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+    <h1><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.6" r="2.1"/><line x1="12" y1="6.7" x2="12" y2="19"/><line x1="7.5" y1="9.5" x2="16.5" y2="9.5"/><path d="M4.5 13c0 4.2 3.2 7.6 7.5 8c4.3-.4 7.5-3.8 7.5-8"/><path d="M4.5 13c-.9.3-1.6 1-1.9 1.9"/><path d="M19.5 13c.9.3 1.6 1 1.9 1.9"/><circle cx="4.5" cy="13" r="1" fill="currentColor" stroke="none"/><circle cx="19.5" cy="13" r="1" fill="currentColor" stroke="none"/></svg> Ancla</h1>
+    <p>Tu lugar seguro.</p>
+  </header>
+  <main>
+
+    <div id="screen-menu" class="screen active">
+      <div class="card" id="cudQuickCard" style="background:linear-gradient(135deg,#EFEAFB,#FFFFFF);">
+        <h3 style="display:flex;align-items:center;gap:8px;"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/></svg> Tu CUD</h3>
+        <p class="hint" id="cudQuickHint" style="margin-bottom:10px;">Guardá la foto o el PDF de tu Certificado Único de Discapacidad para tenerlo siempre a mano.</p>
+        <div id="cudQuickThumbWrap" style="display:none;margin-bottom:10px;"><img id="cudQuickThumb" alt="CUD" style="width:100%;border-radius:12px;display:block;"></div>
+        <button class="btn block" id="cudQuickBtn">Subir mi CUD</button>
+      </div>
+      <button class="btn secondary block" id="helpTourBtn" style="margin-bottom:14px;display:flex;align-items:center;justify-content:center;gap:8px;"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1.3 1-1.3 1.8v.3"/><circle cx="12" cy="17.1" r="0.15" fill="currentColor"/></svg> ¿Cómo funciona esta app?</button>
+      <div class="menuGrid">
+        <div class="menuCard" data-go="pasos"><span class="icWrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="14.5,9.5 10.5,10.5 9.5,14.5 13.5,13.5" fill="currentColor" stroke="none"/></svg></span><span class="lb">Primeros pasos</span><span class="lbSub">Si recién empezás</span></div>
+        <div class="menuCard" data-go="cuaderno"><span class="icWrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg></span><span class="lb">Cuaderno</span><span class="lbSub">Notas y avances del día a día</span></div>
+        <div class="menuCard" data-go="medico"><span class="icWrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><rect x="9" y="2.3" width="6" height="3" rx="1"/><path d="M9 12l2 2 4-4"/></svg></span><span class="lb">Para el médico</span><span class="lbSub">Preparar la consulta</span></div>
+        <div class="menuCard" data-go="medicacion"><span class="icWrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="9.5" width="17" height="7" rx="3.5" transform="rotate(-45 12 12)"/><line x1="9.5" y1="14.5" x2="14.5" y2="9.5"/></svg></span><span class="lb">Medicación</span><span class="lbSub">Horarios y dosis</span></div>
+        <div class="menuCard" data-go="sueno"><span class="icWrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span><span class="lb">Sueño y descanso</span><span class="lbSub">Registro de sueño</span></div>
+        <div class="menuCard" data-go="turnos"><span class="icWrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="13" rx="1.5"/><path d="M9 8V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg></span><span class="lb">Turnos y obra social</span><span class="lbSub">Sacar turnos y reclamos</span></div>
+        <div class="menuCard" data-go="documentos"><span class="icWrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/></svg></span><span class="lb">Documentos</span><span class="lbSub">Estudios y órdenes médicas</span></div>
+        <div class="menuCard" data-go="recrear"><span class="icWrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="6.3" y1="6.3" x2="17.7" y2="17.7"/><line x1="17.7" y1="6.3" x2="6.3" y2="17.7"/></svg></span><span class="lb">Para recrearse</span><span class="lbSub">Ideas de ocio</span></div>
+        <div class="menuCard" data-go="contactos"><span class="icWrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c0-1.7 1.3-3 3-3s3 1.3 3 3"/><line x1="14" y1="9" x2="18" y2="9"/><line x1="14" y1="13" x2="18" y2="13"/></svg></span><span class="lb">Contactos</span><span class="lbSub">Agenda de tu hijo/a</span></div>
+        <div class="menuCard" data-go="leyes"><span class="icWrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="3" x2="12" y2="19"/><line x1="5" y1="7" x2="19" y2="7"/><path d="M4 7l-2.5 5a2.5 2.5 0 0 0 5 0z"/><path d="M20 7l-2.5 5a2.5 2.5 0 0 0 5 0z"/><line x1="8" y1="21" x2="16" y2="21"/></svg></span><span class="lb">Leyes que ayudan</span><span class="lbSub">Tus derechos</span></div>
+        <div class="menuCard" data-go="beneficios"><span class="icWrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13a6 6 0 0 1 6-6h4.5a3.5 3.5 0 0 1 3.5 3.5V13a2 2 0 0 1-2 2h-1l-1 3h-2l-.5-2h-3L8 18H6l-.5-2A3 3 0 0 1 3 13z"/><circle cx="16" cy="10.5" r="0.8" fill="currentColor" stroke="none"/><line x1="9" y1="7" x2="9" y2="5"/></svg></span><span class="lb">Ayuda económica</span><span class="lbSub">AUH y pensión por invalidez</span></div>
+        <div class="menuCard" data-go="redes"><span class="icWrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3"/><circle cx="16" cy="10" r="2.6"/><path d="M4 20c0-3 2.5-5 5-5s5 2 5 5"/><path d="M13.5 20c.3-2.2 1.8-3.8 3.5-4.3"/></svg></span><span class="lb">Redes de apoyo</span><span class="lbSub">Asociaciones y grupos</span></div>
+        <div class="menuCard" data-go="orientacion"><span class="icWrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-4 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M12 9.3c-.9-1.1-2.7-.6-2.7.7 0 1.3 2.7 2.9 2.7 2.9s2.7-1.6 2.7-2.9c0-1.3-1.8-1.8-2.7-.7z" fill="currentColor" stroke="none"/></svg></span><span class="lb">Orientación y acompañamiento</span><span class="lbSub">Qué hacer en el momento</span></div>
+        <div class="menuCard" data-go="vos"><span class="icWrap"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 21s-7.5-4.6-10-9.3C.5 8 2 4.5 5.5 4 8 3.6 10 5 12 7.5 14 5 16 3.6 18.5 4 22 4.5 23.5 8 22 11.7 19.5 16.4 12 21 12 21z"/></svg></span><span class="lb">Para vos</span><span class="lbSub">Cuidarte a vos</span></div>
+      </div>
+    </div>
+
+    <!-- PASOS -->
+    <div id="screen-pasos" class="screen">
+      <div class="topbar"><button class="backBtn" data-back>← Menú</button><span class="screenTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="14.5,9.5 10.5,10.5 9.5,14.5 13.5,13.5" fill="currentColor" stroke="none"/></svg> Primeros pasos</span></div>
+      <div class="card">
+        <p class="hint">Guía general, no reemplaza lo que te diga el equipo que lo trata.</p>
+        <div class="step"><div class="num">1</div><div class="txt"><b>Conseguí un diagnóstico claro por escrito</b>De un neurólogo/a infantil, neuropediatra o equipo interdisciplinario.</div></div>
+        <div class="step"><div class="num">2</div><div class="txt"><b>No esperes a que esté "todo confirmado" para empezar</b>Terapia ocupacional, fonoaudiología, psicopedagogía o el abordaje que corresponda puede arrancar mientras se confirma el diagnóstico.</div></div>
+        <div class="step"><div class="num">3</div><div class="txt"><b>Tramitá el Certificado Único de Discapacidad (CUD)</b>Es gratuito y voluntario. Mirá la pestaña "Leyes que ayudan" para más detalle.</div></div>
+        <div class="step"><div class="num">4</div><div class="txt"><b>Pedí una evaluación en el jardín o la escuela</b>Hablá con el equipo de orientación escolar sobre adaptaciones.</div></div>
+        <div class="step"><div class="num">5</div><div class="txt"><b>Buscá una asociación de padres</b>Mirá "Redes de apoyo".</div></div>
+        <div class="step"><div class="num">6</div><div class="txt"><b>Anotá todo desde el principio</b>Para eso están el "Cuaderno" y "Para el médico".</div></div>
+      </div>
+    </div>
+
+    <!-- CUADERNO -->
+    <div id="screen-cuaderno" class="screen">
+      <div class="topbar"><button class="backBtn" data-back>← Menú</button><span class="screenTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg> Cuaderno</span></div>
+      <div class="card">
+        <p class="hint">Anotá lo que pasó, avances o cosas para recordar — de la consulta, la terapia, la escuela o el día a día. Si necesitás que te avise de un turno próximo, cargalo en "Turnos y obra social".</p>
+        <input type="date" id="entryDate">
+        <select id="entryType">
+          <option value="Consulta">Consulta médica</option>
+          <option value="Terapia">Terapia / sesión</option>
+          <option value="Escuela">Escuela / jardín</option>
+          <option value="Conducta">Conducta / día a día</option>
+          <option value="Logro">Logro / avance</option>
+          <option value="Nota">Nota / observación</option>
+        </select>
+        <input type="text" id="entryTitle" placeholder="Título corto (ej: Turno con neuróloga)">
+        <textarea id="entryText" placeholder="Qué pasó, qué le dijeron, qué probaron, qué funcionó..."></textarea>
+        <button class="btn block" id="addEntryBtn">Guardar</button>
+      </div>
+      <button class="btn secondary block" id="copyAllBtn" style="margin-bottom:14px;">📋 Copiar todo (para llevar a una consulta)</button>
+      <div id="entriesList"></div>
+    </div>
+
+    <!-- PARA EL MEDICO -->
+    <div id="screen-medico" class="screen">
+      <div class="topbar"><button class="backBtn" data-back>← Menú</button><span class="screenTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><rect x="9" y="2.3" width="6" height="3" rx="1"/><path d="M9 12l2 2 4-4"/></svg> Para el médico</span></div>
+      <div class="card">
+        <p class="hint">Anotá lo que le querés preguntar al médico, o algo nuevo que notaste y le querés contar (un cambio de conducta, algo que probaron y funcionó, etc.). Son recordatorios para la próxima consulta — los vas tildando a medida que se los decís.</p>
+        <div class="row2">
+          <input type="text" id="docNoteInput" placeholder="Ej: preguntarle por el sueño">
+          <button class="btn" id="addDocNoteBtn">+</button>
+        </div>
+      </div>
+      <div id="docNotesList"></div>
+    </div>
+
+    <!-- MEDICACION -->
+    <div id="screen-medicacion" class="screen">
+      <div class="topbar"><button class="backBtn" data-back>← Menú</button><span class="screenTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="9.5" width="17" height="7" rx="3.5" transform="rotate(-45 12 12)"/><line x1="9.5" y1="14.5" x2="14.5" y2="9.5"/></svg> Medicación</span></div>
+      <div id="alertBanner"></div>
+      <div class="card" id="pushCard">
+        <h3>Notificaciones reales al celular</h3>
+        <p class="hint" id="pushHint">Activalas para que te avise aunque tengas la app cerrada. Necesitás estar registrada/o (lo mismo que para Documentos).</p>
+        <button class="btn accent block" id="enablePushBtn">Activar notificaciones en este celular</button>
+      </div>
+      <div class="card">
+        <p class="hint">Los horarios de acá son los que van a sonar como notificación en tu celular (si activaste arriba) — y mientras tengas esta pantalla abierta, también avisan acá.</p>
+        <input type="text" id="medName" placeholder="Nombre del medicamento">
+        <input type="text" id="medDose" placeholder="Dosis (ej: 5 mg, media pastilla)">
+        <input type="text" id="medTimes" placeholder="Horarios separados por coma (ej: 08:00, 20:00)">
+        <button class="btn block" id="addMedBtn">Agregar medicación</button>
+      </div>
+      <div id="medsList"></div>
+    </div>
+
+    <!-- SUEÑO -->
+    <div id="screen-sueno" class="screen">
+      <div class="topbar"><button class="backBtn" data-back>← Menú</button><span class="screenTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg> Sueño y descanso</span></div>
+      <div class="card">
+        <div class="row2">
+          <input type="date" id="sleepDate">
+          <input type="number" id="sleepHours" placeholder="Horas" step="0.5" min="0" max="16">
+        </div>
+        <label class="small">Hora que se durmió (opcional)</label>
+        <input type="time" id="sleepBedtime">
+        <label class="small">Hora que se despertó (opcional)</label>
+        <input type="time" id="sleepWaketime">
+        <textarea id="sleepNote" placeholder="Notas (se despertó varias veces, durmió de corrido, etc.)"></textarea>
+        <button class="btn block" id="addSleepBtn">Guardar</button>
+      </div>
+      <div class="card">
+        <h3>Rutina para ir a dormir</h3>
+        <p class="hint">Si configurás una hora, te mostramos un aviso acá a partir de ese momento — mientras tengas la app abierta, igual que con la medicación.</p>
+        <label class="small">Hora para empezar la rutina de dormir</label>
+        <input type="time" id="sleepRoutineTime">
+        <button class="btn secondary block" id="saveSleepRoutineBtn">Guardar</button>
+        <div id="sleepRoutineBanner" style="display:none;margin-top:10px;" class="hint"></div>
+      </div>
+      <div class="card" id="sleepChartCard" style="display:none;">
+        <h3>Últimas noches</h3>
+        <div class="sleepBar" id="sleepBarWrap"></div>
+      </div>
+      <div id="sleepList"></div>
+    </div>
+
+    <!-- TURNOS -->
+    <div id="screen-turnos" class="screen">
+      <div class="topbar"><button class="backBtn" data-back>← Menú</button><span class="screenTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="13" rx="1.5"/><path d="M9 8V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg> Turnos y obra social</span></div>
+      <div class="card">
+        <p class="hint">Esta app no se conecta con tu obra social para sacar turnos reales, ni puede leer tu CUD para detectarla sola — pero eligiéndola acá una sola vez te queda guardada y con su acceso directo.</p>
+        <h3>Mi obra social / prepaga</h3>
+        <select id="osSelect">
+          <option value="">Elegí la tuya...</option>
+          <option value="osde">OSDE</option>
+          <option value="ioma">IOMA</option>
+          <option value="swiss">Swiss Medical</option>
+          <option value="galeno">Galeno</option>
+          <option value="medife">Medifé</option>
+          <option value="otra">Otra (completar a mano)</option>
+        </select>
+        <div id="osQuickResult"></div>
+        <div id="osOtherFields">
+          <input type="text" id="osName" placeholder="Nombre de tu obra social o prepaga">
+          <input type="text" id="osWeb" placeholder="Sitio web o app">
+        </div>
+        <input type="text" id="osPhone" placeholder="Teléfono (opcional, para tenerlo a mano)">
+        <button class="btn secondary block" id="saveOsBtn">Guardar</button>
+      </div>
+      <div class="card">
+        <h3>Agregar turno</h3>
+        <div class="row2">
+          <input type="date" id="apptDate">
+          <input type="time" id="apptTime">
+        </div>
+        <input type="text" id="apptWith" placeholder="Con quién (ej: Dra. Pérez, neuróloga)">
+        <input type="text" id="apptPlace" placeholder="Lugar">
+        <button class="btn block" id="addApptBtn">Agregar turno</button>
+      </div>
+      <div id="apptsList"></div>
+      <div class="card">
+        <h3>Accesos rápidos para sacar turno</h3>
+        <p class="hint">Enlaces oficiales. Si tenés una prepaga u obra social privada, el camino suele ser su propia app o web — buscá "turnos" ahí.</p>
+        <div class="linkCard">
+          <a href="https://buenosaires.gob.ar/tramites/solicitud-de-turnos-en-centros-de-salud-y-accion-comunitaria-cesac" target="_blank" rel="noopener">Turnos en hospitales públicos de CABA</a>
+          <span>Para vecinos de la Ciudad de Buenos Aires, con médico de cabecera y especialistas.</span>
+        </div>
+        <div class="linkCard">
+          <a href="https://gba.gob.ar/node/43258" target="_blank" rel="noopener">Turnos Web — hospitales públicos de Provincia de Buenos Aires</a>
+          <span>Sistema de turnos online para hospitales provinciales.</span>
+        </div>
+        <div class="linkCard">
+          <a href="https://www.pami.org.ar/" target="_blank" rel="noopener">PAMI — Mi PAMI</a>
+          <span>Para afiliados de PAMI (jubilados, pensionados por vejez y algunos casos puntuales). Si cobrás Pensión No Contributiva por Invalidez, tu cobertura médica suele ser por Incluir Salud, no por PAMI.</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Si te niegan o demoran una prestación por discapacidad</h3>
+        <p class="hint">Por la Ley 24.901, con CUD vigente te corresponde la cobertura 100% de las terapias indicadas por un profesional (fonoaudiología, psicopedagogía, acompañante terapéutico, transporte, etc.). Si tu obra social (IOMA u otra) te la niega, demora o cubre solo parcial, estos son los pasos:</p>
+        <div class="step"><div class="num">1</div><div class="txt">Hacé el reclamo por escrito (mesa de entradas, autogestión online, o carta documento) y guardá el número de expediente o constancia de recepción.</div></div>
+        <div class="step"><div class="num">2</div><div class="txt">Si no responden o la respuesta sigue siendo negativa, podés iniciar un <b>amparo</b> — un recurso judicial rápido pensado para casos de salud.</div></div>
+        <div class="step"><div class="num">3</div><div class="txt">Para iniciar un amparo no hace falta pagarle a un abogado particular: pedí asesoramiento gratuito en el Colegio de Abogados de tu distrito, la Defensoría del Pueblo, o las asociaciones de "Redes de apoyo".</div></div>
+        <p class="hint">Modelo de nota para el paso 1 — completá los datos entre corchetes antes de enviarlo:</p>
+        <textarea id="reclamoTemplate" readonly rows="14" style="font-size:0.82rem;"></textarea>
+        <button class="btn secondary block" id="copyReclamoBtn">Copiar modelo de reclamo</button>
+        <p class="hint" style="margin-top:8px;margin-bottom:0;">Esto es información general, no reemplaza una consulta con un abogado — cada caso puede tener particularidades.</p>
+      </div>
+    </div>
+
+    <!-- DOCUMENTOS -->
+    <div id="screen-documentos" class="screen">
+      <div class="topbar"><button class="backBtn" data-back>← Menú</button><span class="screenTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/></svg> Documentos</span></div>
+
+      <div id="docAuthBox" class="card">
+        <p class="hint">Guardá fotos de órdenes médicas y resultados de estudios en un lugar seguro, en la nube — los vas a poder ver desde cualquier celular. (Tu CUD lo guardás arriba de todo, en la pantalla principal.) Para esto necesitás una cuenta gratis — solo vos ves tus documentos.</p>
+        <div id="docAuthForms">
+          <h3 id="docAuthTitle">Crear cuenta</h3>
+          <input type="text" id="docEmail" placeholder="Tu email">
+          <input type="password" id="docPass" placeholder="Contraseña (mínimo 6 caracteres)">
+          <button class="btn block" id="docAuthBtn">Crear cuenta</button>
+          <p class="hint" id="docAuthMsg" style="margin-top:8px;"></p>
+          <p class="hint" style="margin-bottom:0;">¿Ya tenés cuenta? <a href="#" id="docAuthToggle">Ingresar</a></p>
+        </div>
+      </div>
+
+      <div id="docAppBox" style="display:none;">
+        <div class="card">
+          <p class="hint" id="docWhoAmI" style="margin-bottom:8px;"></p>
+          <h3>Subir un documento</h3>
+          <select id="docCategory">
+            <option value="CUD">CUD (Certificado Único de Discapacidad)</option>
+            <option value="Diagnóstico">Diagnóstico / historia clínica</option>
+            <option value="Orden médica">Orden médica</option>
+            <option value="Estudio">Resultado de estudio</option>
+            <option value="Otro">Otro</option>
+          </select>
+          <input type="text" id="docTitle" placeholder="Nombre (ej: Resonancia marzo 2026)">
+          <input type="file" id="docFile" accept="image/*,application/pdf" capture="environment">
+          <button class="btn block" id="docUploadBtn">Subir</button>
+          <p class="hint" id="docUploadMsg" style="margin-top:8px;margin-bottom:0;"></p>
+        </div>
+        <div id="docList"></div>
+        <div class="card">
+          <button class="btn secondary block" id="docLogoutBtn">Cerrar sesión</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PARA RECREARSE -->
+    <div id="screen-recrear" class="screen">
+      <div class="topbar"><button class="backBtn" data-back>← Menú</button><span class="screenTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="6.3" y1="6.3" x2="17.7" y2="17.7"/><line x1="17.7" y1="6.3" x2="6.3" y2="17.7"/></svg> Para recrearse</span></div>
+      <div class="card">
+        <p class="hint">Estos lugares y funciones van cambiando con el tiempo — conviene confirmar fecha y disponibilidad antes de ir.</p>
+        <h3>Funciones de cine "distendidas"</h3>
+        <p>Cinemark Hoyts ofrece funciones de películas adaptadas para personas neurodivergentes: volumen más bajo, la sala queda parcialmente iluminada, se puede entrar y salir, y se puede usar auriculares o juguetes sensoriales durante la función.</p>
+        <p><a href="https://www.cinemarkhoyts.com.ar" target="_blank" rel="noopener" style="color:var(--primary-dark);font-weight:700;">cinemarkhoyts.com.ar</a> — buscá "funciones distendidas" para ver las próximas fechas.</p>
+        <h3>Plazas y parques inclusivos (CABA)</h3>
+        <p>Por ley, todas las plazas y parques públicos de la Ciudad de Buenos Aires deben ir incorporando juegos accesibles para chicos con discapacidad. Algunos ejemplos ya hechos: Plaza Mafalda, Plaza Castelli, Plaza Velasco Ibarra, Parque Centenario y Parque Indoamericano. Vale la pena preguntar en tu comuna cuál es la plaza inclusiva más cercana.</p>
+      </div>
+    </div>
+
+    <!-- CONTACTOS -->
+    <div id="screen-contactos" class="screen">
+      <div class="topbar"><button class="backBtn" data-back>← Menú</button><span class="screenTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c0-1.7 1.3-3 3-3s3 1.3 3 3"/><line x1="14" y1="9" x2="18" y2="9"/><line x1="14" y1="13" x2="18" y2="13"/></svg> Contactos</span></div>
+      <div class="card">
+        <input type="text" id="conName" placeholder="Nombre">
+        <select id="conCategory">
+          <option>Médico</option><option>Terapeuta</option><option>Escuela</option><option>Obra social</option><option>Otro</option>
+        </select>
+        <input type="text" id="conPhone" placeholder="Teléfono">
+        <input type="text" id="conAddress" placeholder="Dirección (opcional)">
+        <textarea id="conNotes" placeholder="Notas (opcional)"></textarea>
+        <button class="btn block" id="addConBtn">Guardar contacto</button>
+      </div>
+      <div id="contactsList"></div>
+    </div>
+
+    <!-- LEYES -->
+    <div id="screen-leyes" class="screen">
+      <div class="topbar"><button class="backBtn" data-back>← Menú</button><span class="screenTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="3" x2="12" y2="19"/><line x1="5" y1="7" x2="19" y2="7"/><path d="M4 7l-2.5 5a2.5 2.5 0 0 0 5 0z"/><path d="M20 7l-2.5 5a2.5 2.5 0 0 0 5 0z"/><line x1="8" y1="21" x2="16" y2="21"/></svg> Leyes que ayudan</span></div>
+      <div class="card">
+        <p class="hint">Trámite oficial y gratuito. Los pasos y links son de argentina.gob.ar — confirmá siempre ahí por si cambió algo.</p>
+        <h3>Cómo sacar el CUD</h3>
+        <div class="step"><div class="num">1</div><div class="txt">Juntá la documentación con el equipo que lo trata: certificados médicos, informes, planillas y estudios complementarios.</div></div>
+        <div class="step"><div class="num">2</div><div class="txt">Hacé la "Consulta de requisitos" personalizada (más abajo) para saber qué llevar y a dónde ir, y pedí turno con la Junta Evaluadora en el lugar que te indique.</div></div>
+        <div class="step"><div class="num">3</div><div class="txt">Anotá la fecha asignada y andá a la evaluación con la documentación.</div></div>
+        <div class="step"><div class="num">4</div><div class="txt">Retirá el CUD (o la denegatoria) en el mismo lugar donde te evaluaron, en la fecha que te indiquen. Lo puede retirar cualquier mayor de 18 años con el DNI original.</div></div>
+        <div class="linkCard">
+          <a href="https://www.argentina.gob.ar/cud/consulta-requisitos" target="_blank" rel="noopener">Consulta de requisitos personalizada</a>
+          <span>Te dice qué documentación llevar y a dónde ir, según tu caso.</span>
+        </div>
+        <div class="linkCard">
+          <a href="https://www.argentina.gob.ar/turnos" target="_blank" rel="noopener">Sacar turno</a>
+          <span>Para pedir el turno con la Junta Evaluadora.</span>
+        </div>
+        <div class="linkCard">
+          <a href="https://www.argentina.gob.ar/miargentina" target="_blank" rel="noopener">Mi Argentina</a>
+          <span>Ahí vas a poder ver el CUD en formato digital una vez que esté aprobado.</span>
+        </div>
+        <div class="linkCard">
+          <a href="https://apps.snr.gob.ar/consultarnpcd/spring/intro" target="_blank" rel="noopener">Verificar la validez de un CUD</a>
+          <span>Por si necesitás comprobar que un CUD (propio o de un tercero) está vigente.</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Leyes que te amparan</h3>
+        <p><b>Ley 24.901:</b> obliga a las obras sociales y prepagas a cubrir al 100% las prestaciones básicas (terapias, transporte especial, apoyo escolar, etc.) de las personas con discapacidad afiliadas, sin costo adicional.</p>
+        <p data-diag="autismo"><b>Ley 27.043:</b> declara de interés nacional el abordaje integral e interdisciplinario del Trastorno del Espectro Autista (TEA) — tu obra social te tiene que cubrir los estudios de detección, el diagnóstico y el tratamiento.</p>
+        <p style="margin-bottom:0;"><b>Ley 26.378:</b> es la ley por la cual Argentina adoptó la Convención de la ONU sobre los Derechos de las Personas con Discapacidad.</p>
+      </div>
+    </div>
+
+    <!-- BENEFICIOS -->
+    <div id="screen-beneficios" class="screen">
+      <div class="topbar"><button class="backBtn" data-back>← Menú</button><span class="screenTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13a6 6 0 0 1 6-6h4.5a3.5 3.5 0 0 1 3.5 3.5V13a2 2 0 0 1-2 2h-1l-1 3h-2l-.5-2h-3L8 18H6l-.5-2A3 3 0 0 1 3 13z"/><circle cx="16" cy="10.5" r="0.8" fill="currentColor" stroke="none"/><line x1="9" y1="7" x2="9" y2="5"/></svg> Ayuda económica</span></div>
+      <div class="card">
+        <p class="hint">Info general — los montos cambian todos los meses. Confirmá siempre los datos actuales en Mi ANSES o en argentina.gob.ar.</p>
+        <h3>Asignación Universal por Hijo (AUH) con discapacidad</h3>
+        <p>Un ingreso mensual de ANSES para hijos con CUD vigente. A diferencia de la AUH común, no tiene límite de edad. El monto se actualiza todos los meses — lo podés ver en la app Mi ANSES.</p>
+        <h3>Pensión No Contributiva por Invalidez</h3>
+        <p>Otra ayuda económica mensual, gestionada junto con ANDIS, para quien no puede insertarse en el mercado laboral por su discapacidad. El trámite es gratuito. Importante: en general no se puede cobrar al mismo tiempo que la AUH con discapacidad — conviene preguntar cuál conviene en tu caso en ANSES. La cobertura médica que da esta pensión es a través de <b>Incluir Salud</b>, no de PAMI (PAMI es, salvo excepciones, para jubilados y mayores de 70 años) — la afiliación a Incluir Salud es gratuita pero hay que pedirla, no es automática.</p>
+      </div>
+      <div class="card">
+        <h3>Profesionales</h3>
+        <p class="hint" style="margin-bottom:0;">Muy pronto vamos a agregar acá un listado de profesionales. Por ahora, para encontrar uno, pueden orientarte el hospital público o las asociaciones de "Redes de apoyo".</p>
+      </div>
+    </div>
+
+    <!-- REDES -->
+    <div id="screen-redes" class="screen">
+      <div class="topbar"><button class="backBtn" data-back>← Menú</button><span class="screenTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3"/><circle cx="16" cy="10" r="2.6"/><path d="M4 20c0-3 2.5-5 5-5s5 2 5 5"/><path d="M13.5 20c.3-2.2 1.8-3.8 3.5-4.3"/></svg> Redes de apoyo</span></div>
+      <div class="card">
+        <p class="hint">Organizaciones reales en Argentina. Los datos de contacto cambian — confirmá en su web antes de escribirles.</p>
+        <div class="linkCard" data-diag="autismo">
+          <a href="https://www.apadea.org.ar/" target="_blank" rel="noopener">APAdeA — Asociación Argentina de Padres de Autistas</a>
+          <span>Una de las organizaciones más antiguas de familias de personas con autismo en Argentina.</span>
+        </div>
+        <div class="linkCard" data-diag="autismo">
+          <a href="https://www.instagram.com/apadeacentral/" target="_blank" rel="noopener">@apadeacentral en Instagram</a>
+          <span>La cuenta de Instagram de APAdeA, con novedades y contenido para familias.</span>
+        </div>
+        <div class="linkCard" data-diag="autismo">
+          <a href="https://www.facebook.com/apadeacentral" target="_blank" rel="noopener">APAdeA en Facebook</a>
+          <span>Su página de Facebook, otra forma de seguir sus novedades.</span>
+        </div>
+        <div class="linkCard" data-diag="autismo">
+          <a href="https://www.fadea.org.ar/" target="_blank" rel="noopener">FAdeA — Federación Argentina de Autismo</a>
+          <span>Nuclea a varias asociaciones de autismo de todo el país.</span>
+        </div>
+        <div class="linkCard" data-diag="tdah,tda">
+          <a href="https://www.tdah.com.ar/" target="_blank" rel="noopener">Fundación TDAH</a>
+          <span>Entidad sin fines de lucro dedicada al TDAH y al TDA, en funcionamiento desde 1998.</span>
+        </div>
+        <p class="hint" style="margin-top:4px;margin-bottom:0;">Muchas de estas organizaciones también están en Instagram y Facebook — buscalas por su nombre para seguir sus novedades.</p>
+      </div>
+    </div>
+
+    <!-- ORIENTACION -->
+    <div id="screen-orientacion" class="screen">
+      <div class="topbar"><button class="backBtn" data-back>← Menú</button><span class="screenTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-4 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M12 9.3c-.9-1.1-2.7-.6-2.7.7 0 1.3 2.7 2.9 2.7 2.9s2.7-1.6 2.7-2.9c0-1.3-1.8-1.8-2.7-.7z" fill="currentColor" stroke="none"/></svg> Orientación y acompañamiento</span></div>
+      <div class="card">
+        <p class="hint" style="margin-bottom:0;">Guía general para el día a día con tu hijo/a — cada chico es distinto, así que esto no reemplaza lo que te diga el equipo que lo trata ni lo que ya sabés vos de él o ella.</p>
+      </div>
+      <div class="card" data-diag="autismo">
+        <h3>Durante una crisis o "meltdown"</h3>
+        <p>Un meltdown no es un capricho: es que el cuerpo se desborda por exceso de estímulo, cansancio o frustración acumulada, y no puede controlarlo en ese momento. Ayuda bajar estímulos (luz, ruido, gente alrededor), no pedirle que te mire a los ojos ni que explique qué le pasa, y esperar cerca suyo, en silencio, a que la intensidad baje antes de hablar o de poner un límite.</p>
+        <p class="srcNote">Fuente: Dr. Conner James Black, Child Mind Institute — <a href="https://childmind.org/es/articulo/como-calmar-una-crisis-de-autismo/" target="_blank" rel="noopener">leer el artículo completo</a></p>
+        <h3>Si se tapa los oídos o se angustia con un ruido o una luz</h3>
+        <p>Probablemente el ambiente le resulta insoportable, aunque a vos no te moleste. Ayuda anticipar (auriculares, anteojos de sol, elegir un lugar más tranquilo) y, si ya está pasando, sacarlo de ahí en vez de pedirle que aguante.</p>
+        <p class="srcNote">Fuente: Karol Espejo, LCSW, Child Mind Institute — <a href="https://childmind.org/es/articulo/problemas-de-procesamiento-sensorial-explicados/" target="_blank" rel="noopener">leer el artículo completo</a></p>
+        <h3>Si se pone rígido o se angustia con un cambio de planes</h3>
+        <p>Muchos chicos con autismo necesitan previsibilidad para sentirse seguros. Avisar los cambios con anticipación, usar un horario visual o una cuenta regresiva ("faltan 5 minutos para irnos") suele funcionar mejor que explicarlo todo recién en el momento.</p>
+        <p class="srcNote">Fuente: Dr. Dave Anderson, Child Mind Institute — <a href="https://childmind.org/es/articulo/mananas-escolares-sin-estres/" target="_blank" rel="noopener">leer el artículo completo</a></p>
+        <h3>Si repite movimientos, sonidos o palabras (estereotipias)</h3>
+        <p>Generalmente es una forma de autorregularse, no algo que haya que frenar. Tiene sentido intervenir solo si se lastima, lastima a alguien o le impide hacer algo que necesita — y ahí conviene ofrecer una alternativa parecida, no simplemente pedirle que pare.</p>
+        <p class="srcNote">Fuente: psicóloga Elena Sanz, La Mente es Maravillosa — <a href="https://lamenteesmaravillosa.com/stimming" target="_blank" rel="noopener">leer el artículo completo</a></p>
+        <h3>Si no entendés qué le pasó</h3>
+        <p>Anotar qué pasó justo antes, qué hizo y qué pasó después (podés usar el "Cuaderno" de esta app) ayuda a encontrar el patrón con el tiempo, aunque en el momento no se entienda nada.</p>
+        <h3>Qué evitar en el momento</h3>
+        <p>Gritar, sostenerlo con fuerza para que "pare", o tomarte lo que hace como algo personal — no es un reflejo de tu manera de criar, es su forma de reaccionar ante algo que en ese momento lo supera.</p>
+        <p class="hint" style="margin-bottom:0;">Podés anotar estas señales y qué te funciona en el "Cuaderno", para tenerlo a mano la próxima vez.</p>
+      </div>
+      <div class="card" data-diag="tdah,tda">
+        <div data-diag="tdah">
+          <h3>Si no puede esperar su turno o interrumpe todo el tiempo</h3>
+          <p>No es mala educación: el freno que le avisa "esperá" todavía no funciona del todo. Ayuda más anticiparle cuánto va a durar la espera (con un reloj o una cuenta) que repetirle "esperá" sin más — y festejar cuando lo logra, aunque sea poquito.</p>
+        <p class="srcNote">Fuente: Dra. Caroline Mendel, sobre el trabajo del Dr. Russell Barkley — Child Mind Institute — <a href="https://childmind.org/es/articulo/el-tdah-y-la-funcion-ejecutiva/" target="_blank" rel="noopener">leer el artículo completo</a></p>
+        </div>
+        <h3>Si se frustra y explota por algo que parece chico</h3>
+        <p>Tanto con TDAH como con TDA, la frustración se siente más grande y más rápido de lo que parece desde afuera. En el momento no sirve razonar ni pedirle que se calme — ayuda más bajar la exigencia, darle un minuto y acompañar en silencio hasta que baje la intensidad.</p>
+        <h3>Si no termina lo que empieza o se distrae todo el tiempo</h3>
+        <p>No es falta de voluntad, ni siquiera cuando no hay hiperactividad de por medio. Dividir las tareas en pasos cortos, dar una sola consigna por vez y usar recordatorios visuales o alarmas ayuda más que repetir la consigna completa una y otra vez.</p>
+        <p class="srcNote">Fuente: Dr. Dave Anderson, Child Mind Institute — <a href="https://childmind.org/es/articulo/mananas-escolares-sin-estres/" target="_blank" rel="noopener">leer el artículo completo</a></p>
+        <h3>Qué evitar en el momento</h3>
+        <p>Retarlo delante de otros, compararlo con hermanos o compañeros, o pedirle "pensá antes de actuar" en medio de la impulsividad o la distracción — en ese momento no lo puede controlar, y se lo puede trabajar después, con calma.</p>
+        <p class="hint" style="margin-bottom:0;">Para armar un plan a medida de tu hijo/a — con sus señales, qué hacer y a quién llamar — podés completarlo en la pestaña "Momentos difíciles".</p>
+      </div>
+      <div class="card">
+        <h3>Si se golpea a sí mismo o golpea a otros</h3>
+        <p>Lo primero es la seguridad: la suya y la de quien esté cerca. Si se está golpeando la cabeza o el cuerpo, interponé algo blando (tu mano, una almohada) entre él y la superficie dura, sin sujetarlo con fuerza ni retarlo en ese momento. Si golpea a otra persona, alejá a quien esté cerca y poné distancia física, con calma — gritar casi nunca ayuda a bajar la intensidad, al contrario.</p>
+        <p class="srcNote">Fuente: Vasco Lopes, PsyD y Marc Shuldiner, PsyD, Child Mind Institute — <a href="https://childmind.org/es/articulo/ninos-furiosos-como-lidiar-con-la-conducta-explosiva/" target="_blank" rel="noopener">leer el artículo completo</a></p>
+        <p>No hace falta entender en el momento por qué pasó ni hablar de lo que hizo — eso se conversa después, ya tranquilo. Si golpearse a sí mismo (cabezazos, morderse, pegarse) se repite seguido o va en aumento, vale la pena que lo evalúe un profesional: a veces hay una causa médica o sensorial de fondo, además de la emocional.</p>
+        <p class="srcNote">Fuente: Dra. Margaret Bauman, Child Mind Institute — <a href="https://childmind.org/es/articulo/tiene-el-comportamiento-autista-causas-medicas/" target="_blank" rel="noopener">leer el artículo completo</a></p>
+      </div>
+      <div class="card">
+        <h3>Próximamente</h3>
+        <p class="hint" style="margin-bottom:0;">Estamos pensando sumar charlas grabadas con psicólogos sobre estos temas, pensadas para contener a los padres y madres, no como tratamiento para el chico.</p>
+      </div>
+    </div>
+
+    <!-- PARA VOS -->
+    <div id="screen-vos" class="screen">
+      <div class="topbar"><button class="backBtn" data-back>← Menú</button><span class="screenTitle"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 21s-7.5-4.6-10-9.3C.5 8 2 4.5 5.5 4 8 3.6 10 5 12 7.5 14 5 16 3.6 18.5 4 22 4.5 23.5 8 22 11.7 19.5 16.4 12 21 12 21z"/></svg> Para vos</span></div>
+      <div class="card">
+        <div class="streak" id="streakNum">0</div>
+        <div class="streakLabel">días seguidos que marcaste un ratito para vos</div>
+        <button class="btn accent block" id="checkTodayBtn">Hoy tuve un ratito para mí</button>
+        <div class="affirm" id="affirmMsg"></div>
+      </div>
+      <div class="card">
+        <p class="hint" style="margin-bottom:0;">Cuidar a tu hijo/a también incluye cuidarte a vos. No es egoísmo, es sostén a largo plazo. Al principio, en un momento de colapso o mucho estrés, es normal que estas técnicas no te hagan sentir gran cosa — en ese momento el cuerpo está desbordado y cuesta notar el efecto. El beneficio real aparece cuando las convertís en hábito: practicarlas seguido, incluso en los días tranquilos, es lo que hace que después funcionen mejor cuando más las necesitás.</p>
+      </div>
+      <div class="card">
+        <h3>Respiración para bajar el estrés</h3>
+        <p class="hint">Un minuto. Mirá el círculo y acompañá el ritmo con la respiración.</p>
+        <div style="display:flex;flex-direction:column;align-items:center;padding:10px 0 16px;">
+          <div id="breathCircle" style="width:90px;height:90px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:0.82rem;text-align:center;transition:transform 4s ease-in-out;">Inhalá</div>
+        </div>
+        <button class="btn secondary block" id="breathStartBtn">Empezar (1 minuto)</button>
+        <button class="btn text block" data-vos-open="respiracion">¿Por qué funciona? Leer más →</button>
+      </div>
+      <div class="card">
+        <button class="vosTitleBtn" data-vos-open="grounding"><h3>Técnica 5-4-3-2-1 →</h3></button>
+        <p>Para cuando sentís que te desborda: nombrá (en silencio o en voz alta) 5 cosas que ves, 4 que podés tocar, 3 que escuchás, 2 que podés oler y 1 que podés saborear.</p>
+        <button class="btn text block" data-vos-open="grounding">¿Por qué funciona? Leer más →</button>
+      </div>
+      <div class="card">
+        <button class="vosTitleBtn" data-vos-open="reencuadre"><h3>Reencuadrar un pensamiento automático (TCC) →</h3></button>
+        <p class="hint">Cuando un pensamiento te angustia mucho ("no voy a poder con esto", "soy un desastre como madre/padre"), probá estos 3 pasos:</p>
+        <div class="step"><div class="num">1</div><div class="txt">Identificalo: ¿qué frase exacta te estás diciendo?</div></div>
+        <div class="step"><div class="num">2</div><div class="txt">Cuestionalo: ¿es 100% cierto? ¿Qué le dirías a otra madre o padre que te contara esto mismo?</div></div>
+        <div class="step"><div class="num">3</div><div class="txt">Reformulalo en una versión más realista y amable: por ejemplo, de "no voy a poder con esto" a "hoy es un día difícil, y está bien pedir ayuda".</div></div>
+        <button class="btn text block" data-vos-open="reencuadre">De dónde sale esta técnica — leer más →</button>
+      </div>
+      <div class="card">
+        <button class="vosTitleBtn" data-vos-open="defusion"><h3>Separarte un poco del pensamiento (defusión, ACT) →</h3></button>
+        <p>Un pensamiento duro pierde fuerza cuando dejás de tratarlo como un hecho y empezás a tratarlo como "solo un pensamiento que estoy teniendo ahora". Probá agregarle el prefijo "Estoy teniendo el pensamiento de que..." — por ejemplo, en vez de "soy un desastre", pensar "estoy teniendo el pensamiento de que soy un desastre". Suena distinto, y ayuda a tomar distancia.</p>
+        <button class="btn text block" data-vos-open="defusion">De dónde sale esta técnica — leer más →</button>
+      </div>
+      <div class="card">
+        <button class="vosTitleBtn" data-vos-open="valores"><h3>Tu brújula de valores (ACT) →</h3></button>
+        <p class="hint">En los días difíciles ayuda tener claro hacia dónde querés ir, más allá de lo que te está pasando ahora. Pensá: ¿qué tipo de madre o padre querés ser, más allá del resultado de hoy? ¿Qué es lo que más te importa sostener — paciencia, presencia, humor, constancia? Volver a esa brújula no borra lo difícil del día, pero te da un ancla para seguir.</p>
+        <button class="btn text block" data-vos-open="valores">De dónde sale esta técnica — leer más →</button>
+      </div>
+      <div class="card">
+        <button class="vosTitleBtn" data-vos-open="aceptacion"><h3>Aceptar la emoción, sin pelear contra ella (ACT) →</h3></button>
+        <p>Cuando sentís bronca, culpa o tristeza, pelear contra la emoción ("no debería sentir esto") suele hacerla más fuerte, no menos. Probá, en cambio, nombrarla sin juzgarla ("estoy sintiendo mucha bronca ahora mismo") y hacerle lugar, como una visita incómoda que va a pasar. No significa resignarse — significa dejar de gastar energía en negarla, para poder actuar igual según lo que te importa.</p>
+        <button class="btn text block" data-vos-open="aceptacion">De dónde sale esta técnica — leer más →</button>
+      </div>
+      <div class="card">
+        <h3>Si necesitás hablar con alguien ya</h3>
+        <p class="hint">Líneas gratuitas y confidenciales. Atienden también a familiares y cuidadores, no solo situaciones de crisis extrema.</p>
+        <div class="linkCard">
+          <a href="tel:08009990091">0800-999-0091 — Línea Nacional de Salud Mental</a>
+          <span>Gratuita, las 24 horas, en todo el país.</span>
+        </div>
+        <div class="linkCard">
+          <a href="tel:08003331665">0800-333-1665 — Salud Mental Responde (CABA)</a>
+          <span>Gratuita, las 24 horas, para la Ciudad de Buenos Aires.</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>¿Querés profundizar?</h3>
+        <p class="hint" style="margin-bottom:0;">En la pestaña "Orientación y acompañamiento" hay más ideas para bajar un poco las revoluciones, y dónde encontrar grupos reales de otras familias.</p>
+      </div>
+    </div>
+
+    <!-- PARA VOS - DETALLE DE TECNICA -->
+    <div id="screen-vosDetail" class="screen">
+      <div class="topbar"><button class="backBtn" id="vosDetailBack">← Para vos</button><span class="screenTitle" id="vosDetailTitle">Técnica</span></div>
+      <div class="card" id="vosDetailBody"></div>
+    </div>
+
+    <!-- DIAGNOSTICO -->
+    <div id="screen-diagnostico" class="screen">
+      <div class="topbar"><button class="backBtn" data-back>← Menú</button><span class="screenTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="16" cy="17" r="2"/></svg> Diagnóstico</span></div>
+      <div class="card">
+        <p class="hint">Esto nos ayuda a mostrarte el contenido más relevante en pantallas como "Leyes que ayudan", "Redes de apoyo" y "Orientación y acompañamiento". Podés elegir más de uno, o ninguno para ver todo el contenido.</p>
+        <label class="diagChoice"><input type="checkbox" id="diagAutismo2"> Autismo (TEA)</label>
+        <label class="diagChoice"><input type="checkbox" id="diagTdah2"> TDAH (con hiperactividad)</label>
+        <label class="diagChoice"><input type="checkbox" id="diagTda2"> TDA (sin hiperactividad)</label>
+        <button class="btn block" id="diagSaveBtn" style="margin-top:14px;">Guardar</button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+(function(){
+"use strict";
+var STORE_KEY = "mi_brujula_v2";
+var state = {
+  entries: [], selfCare: { lastDate:"", streak:0 },
+  docNotes: [], medications: [], medsTaken: {},
+  sleep: [], obraSocial: {name:"",phone:"",website:""}, sleepRoutine: {time:""}, appointments: [],
+  contacts: [], profile: {name:"",age:"",communication:"",likes:"",calms:"",avoid:"",medical:"",emergency:""},
+  crisisPlan: {signs:"",during:"",avoid:"",after:"",emergency:""}, milestones: [],
+  diagnosisFilter: {autismo:false, tdah:false, tda:false, configured:false}
+};
+
+function loadState(){
+  try{
+    var raw = localStorage.getItem(STORE_KEY);
+    if(raw){
+      var p = JSON.parse(raw);
+      if(p && typeof p === "object"){
+        state.entries = Array.isArray(p.entries) ? p.entries : [];
+        if(p.selfCare && typeof p.selfCare === "object") state.selfCare = p.selfCare;
+        state.docNotes = Array.isArray(p.docNotes) ? p.docNotes : [];
+        state.medications = Array.isArray(p.medications) ? p.medications : [];
+        state.medsTaken = (p.medsTaken && typeof p.medsTaken === "object") ? p.medsTaken : {};
+        state.sleep = Array.isArray(p.sleep) ? p.sleep : [];
+        if(p.sleepRoutine && typeof p.sleepRoutine === "object") state.sleepRoutine = p.sleepRoutine;
+        if(p.obraSocial && typeof p.obraSocial === "object") state.obraSocial = p.obraSocial;
+        state.appointments = Array.isArray(p.appointments) ? p.appointments : [];
+        state.contacts = Array.isArray(p.contacts) ? p.contacts : [];
+        if(p.profile && typeof p.profile === "object") state.profile = p.profile;
+        if(p.crisisPlan && typeof p.crisisPlan === "object") state.crisisPlan = p.crisisPlan;
+        state.milestones = Array.isArray(p.milestones) ? p.milestones : [];
+        if(p.diagnosisFilter && typeof p.diagnosisFilter === "object") state.diagnosisFilter = p.diagnosisFilter;
+      }
+    }
+  }catch(e){}
+}
+function saveState(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){} }
+loadState();
+
+function uid(){ return Math.random().toString(36).slice(2,10); }
+function escapeHtml(s){
+  return String(s||"").replace(/[&<>"']/g, function(c){
+    return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c];
+  });
+}
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function nowHM(){ var d=new Date(); return (d.getHours()<10?"0":"")+d.getHours()+":"+(d.getMinutes()<10?"0":"")+d.getMinutes(); }
+
+/* NAVIGATION */
+function showScreen(name){
+  document.querySelectorAll(".screen").forEach(function(s){ s.classList.remove("active"); });
+  document.getElementById("screen-"+name).classList.add("active");
+  window.scrollTo(0,0);
+}
+document.querySelectorAll("[data-go]").forEach(function(el){
+  el.addEventListener("click", function(){ showScreen(el.getAttribute("data-go")); closeDrawer(); });
+});
+document.getElementById("cudQuickBtn").addEventListener("click", function(){
+  showScreen("documentos");
+  var catEl = document.getElementById("docCategory");
+  if(catEl) catEl.value = "CUD";
+});
+function openDrawer(){ document.getElementById("drawerOverlay").style.display = "block"; document.getElementById("drawerPanel").style.right = "0"; }
+function closeDrawer(){ document.getElementById("drawerPanel").style.right = "-280px"; document.getElementById("drawerOverlay").style.display = "none"; }
+document.getElementById("menuToggleBtn").addEventListener("click", openDrawer);
+document.getElementById("drawerOverlay").addEventListener("click", closeDrawer);
+document.querySelectorAll("[data-back]").forEach(function(el){
+  el.addEventListener("click", function(){ showScreen("menu"); });
+});
+
+/* CUADERNO */
+var entryDate = document.getElementById("entryDate");
+entryDate.value = todayStr();
+document.getElementById("addEntryBtn").addEventListener("click", function(){
+  var title = document.getElementById("entryTitle").value.trim();
+  var text = document.getElementById("entryText").value.trim();
+  if(!title && !text) return;
+  state.entries.unshift({ id: uid(), date: entryDate.value || todayStr(), type: document.getElementById("entryType").value, title: title || "(sin título)", text: text });
+  document.getElementById("entryTitle").value = ""; document.getElementById("entryText").value = "";
+  saveState(); renderEntries();
+});
+function renderEntries(){
+  var list = document.getElementById("entriesList");
+  list.innerHTML = "";
+  if(state.entries.length === 0){ list.innerHTML = '<div class="empty-msg">Todavía no anotaste nada.</div>'; return; }
+  var wrap = document.createElement("div"); wrap.className = "card";
+  state.entries.forEach(function(e){
+    var div = document.createElement("div"); div.className = "entry";
+    div.innerHTML = '<div class="meta"><span class="tag">'+escapeHtml(e.type)+'</span><span class="date">'+escapeHtml(e.date)+'</span></div>'+
+      '<h4>'+escapeHtml(e.title)+'</h4>'+(e.text ? '<p>'+escapeHtml(e.text)+'</p>' : '')+
+      '<button class="icon-btn" data-del="'+e.id+'" style="float:right;margin-top:4px;">✕ borrar</button>';
+    wrap.appendChild(div);
+  });
+  list.appendChild(wrap);
+  list.querySelectorAll("[data-del]").forEach(function(btn){
+    btn.addEventListener("click", function(){ state.entries = state.entries.filter(function(e){return e.id!==btn.getAttribute("data-del");}); saveState(); renderEntries(); });
+  });
+}
+renderEntries();
+document.getElementById("copyAllBtn").addEventListener("click", function(){
+  if(state.entries.length === 0) return;
+  var text = state.entries.slice().reverse().map(function(e){ return "["+e.date+"] "+e.type+" — "+e.title+(e.text?"\n"+e.text:""); }).join("\n\n");
+  copyText(text);
+});
+function copyText(text){
+  try{ navigator.clipboard.writeText(text).then(function(){ alert("Copiado."); }, function(){ fallbackCopy(text); }); }catch(e){ fallbackCopy(text); }
+}
+function fallbackCopy(text){
+  var ta = document.createElement("textarea"); ta.value = text; ta.style.position="fixed"; ta.style.opacity="0";
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  try{ document.execCommand("copy"); alert("Copiado."); }catch(e){ alert("No se pudo copiar. Seleccioná el texto manualmente."); }
+  document.body.removeChild(ta);
+}
+
+/* PARA EL MEDICO */
+document.getElementById("addDocNoteBtn").addEventListener("click", function(){
+  var input = document.getElementById("docNoteInput");
+  var v = input.value.trim(); if(!v) return;
+  state.docNotes.unshift({ id: uid(), text: v, done:false });
+  input.value = ""; saveState(); renderDocNotes();
+});
+document.getElementById("docNoteInput").addEventListener("keydown", function(e){ if(e.key==="Enter") document.getElementById("addDocNoteBtn").click(); });
+function renderDocNotes(){
+  var list = document.getElementById("docNotesList");
+  list.innerHTML = "";
+  if(state.docNotes.length === 0){ list.innerHTML = '<div class="empty-msg">Nada anotado todavía.</div>'; return; }
+  var wrap = document.createElement("div"); wrap.className = "card";
+  state.docNotes.forEach(function(n){
+    var div = document.createElement("div"); div.className = "entry";
+    div.innerHTML = '<label style="display:flex;align-items:center;gap:10px;cursor:pointer;">'+
+      '<input type="checkbox" data-chk="'+n.id+'" '+(n.done?"checked":"")+' style="width:20px;height:20px;">'+
+      '<span style="flex:1;'+(n.done?"text-decoration:line-through;color:var(--muted);":"")+'">'+escapeHtml(n.text)+'</span>'+
+      '<button class="icon-btn" data-del="'+n.id+'">✕</button></label>';
+    wrap.appendChild(div);
+  });
+  list.appendChild(wrap);
+  list.querySelectorAll("[data-chk]").forEach(function(cb){
+    cb.addEventListener("change", function(){
+      var n = state.docNotes.find(function(x){return x.id===cb.getAttribute("data-chk");});
+      if(n){ n.done = cb.checked; saveState(); renderDocNotes(); }
+    });
+  });
+  list.querySelectorAll("[data-del]").forEach(function(btn){
+    btn.addEventListener("click", function(){ state.docNotes = state.docNotes.filter(function(x){return x.id!==btn.getAttribute("data-del");}); saveState(); renderDocNotes(); });
+  });
+}
+renderDocNotes();
+
+/* MEDICACION */
+function playBeep(){
+  try{
+    var ctx = new (window.AudioContext||window.webkitAudioContext)();
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.frequency.value = 740; g.gain.value = 0.15; o.start();
+    setTimeout(function(){ o.stop(); ctx.close(); }, 350);
+  }catch(e){}
+}
+document.getElementById("addMedBtn").addEventListener("click", function(){
+  var name = document.getElementById("medName").value.trim();
+  var dose = document.getElementById("medDose").value.trim();
+  var timesRaw = document.getElementById("medTimes").value.trim();
+  if(!name || !timesRaw) return;
+  var times = timesRaw.split(",").map(function(t){ return t.trim(); }).filter(function(t){ return /^\d{1,2}:\d{2}$/.test(t); });
+  if(times.length === 0) return;
+  state.medications.push({ id: uid(), name: name, dose: dose, times: times });
+  document.getElementById("medName").value = ""; document.getElementById("medDose").value = ""; document.getElementById("medTimes").value = "";
+  saveState(); renderMeds(); syncReminders();
+});
+function medKey(medId, time, date){ return date+"|"+medId+"|"+time; }
+function renderMeds(){
+  var list = document.getElementById("medsList");
+  list.innerHTML = "";
+  if(state.medications.length === 0){ list.innerHTML = '<div class="empty-msg">Todavía no cargaste ninguna medicación.</div>'; return; }
+  var today = todayStr();
+  state.medications.forEach(function(m){
+    var card = document.createElement("div"); card.className = "card";
+    var chipsHtml = m.times.map(function(t){
+      var key = medKey(m.id, t, today);
+      var taken = !!state.medsTaken[key];
+      var due = (!taken && nowHM() >= t);
+      var cls = taken ? "taken" : (due ? "due" : "");
+      return '<span class="doseChip '+cls+'" data-med="'+m.id+'" data-time="'+t+'">'+t+(taken?" ✓":(due?" ¡hora!":""))+'</span>';
+    }).join("");
+    card.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:flex-start;"><h3 style="margin:0;">'+escapeHtml(m.name)+(m.dose?' <span style="color:var(--muted);font-weight:400;font-size:0.85rem;">('+escapeHtml(m.dose)+')</span>':'')+'</h3>'+
+      '<button class="icon-btn" data-delmed="'+m.id+'">✕</button></div>'+
+      '<div style="margin-top:8px;">'+chipsHtml+'</div>';
+    list.appendChild(card);
+  });
+  list.querySelectorAll(".doseChip").forEach(function(chip){
+    chip.addEventListener("click", function(){
+      var key = medKey(chip.getAttribute("data-med"), chip.getAttribute("data-time"), todayStr());
+      state.medsTaken[key] = !state.medsTaken[key];
+      saveState(); renderMeds();
+    });
+  });
+  list.querySelectorAll("[data-delmed]").forEach(function(btn){
+    btn.addEventListener("click", function(){ state.medications = state.medications.filter(function(m){return m.id!==btn.getAttribute("data-delmed");}); saveState(); renderMeds(); syncReminders(); });
+  });
+}
+renderMeds();
+var notifAsked = false;
+function checkMedAlerts(){
+  if(!document.getElementById("screen-medicacion").classList.contains("active")) { return; }
+  var today = todayStr(), hm = nowHM();
+  var dueList = [];
+  state.medications.forEach(function(m){
+    m.times.forEach(function(t){
+      var key = medKey(m.id, t, today);
+      if(!state.medsTaken[key] && hm >= t){
+        dueList.push(m.name+" "+(m.dose?("("+m.dose+")"):"")+" — "+t);
+      }
+    });
+  });
+  var banner = document.getElementById("alertBanner");
+  if(dueList.length){
+    banner.style.display = "block";
+    banner.textContent = "⏰ Hora de dar: " + dueList.join(" · ");
+  } else {
+    banner.style.display = "none";
+  }
+  renderMeds();
+}
+setInterval(function(){
+  var prevHad = document.getElementById("alertBanner").style.display === "block";
+  checkMedAlerts();
+  var nowHad = document.getElementById("alertBanner").style.display === "block";
+  if(nowHad && !prevHad){
+    playBeep();
+    if(!notifAsked && "Notification" in window){ notifAsked = true; try{ Notification.requestPermission(); }catch(e){} }
+    try{ if("Notification" in window && Notification.permission === "granted"){ new Notification("Ancla", {body: document.getElementById("alertBanner").textContent}); } }catch(e){}
+  }
+}, 20000);
+
+/* SUEÑO */
+document.getElementById("sleepDate").value = todayStr();
+document.getElementById("addSleepBtn").addEventListener("click", function(){
+  var date = document.getElementById("sleepDate").value || todayStr();
+  var hours = parseFloat(document.getElementById("sleepHours").value);
+  if(isNaN(hours)) return;
+  var note = document.getElementById("sleepNote").value.trim();
+  var bedtime = document.getElementById("sleepBedtime").value || "";
+  var waketime = document.getElementById("sleepWaketime").value || "";
+  state.sleep.unshift({ id: uid(), date: date, hours: hours, note: note, bedtime: bedtime, waketime: waketime });
+  document.getElementById("sleepHours").value = ""; document.getElementById("sleepNote").value = "";
+  document.getElementById("sleepBedtime").value = ""; document.getElementById("sleepWaketime").value = "";
+  saveState(); renderSleep(); checkSleepRoutine();
+});
+function fillSleepRoutine(){ document.getElementById("sleepRoutineTime").value = state.sleepRoutine.time || ""; }
+fillSleepRoutine();
+document.getElementById("saveSleepRoutineBtn").addEventListener("click", function(){
+  state.sleepRoutine = { time: document.getElementById("sleepRoutineTime").value || "" };
+  saveState(); checkSleepRoutine();
+});
+function checkSleepRoutine(){
+  var banner = document.getElementById("sleepRoutineBanner");
+  var t = state.sleepRoutine.time;
+  var loggedToday = state.sleep.some(function(s){ return s.date === todayStr(); });
+  if(t && !loggedToday && nowHM() >= t){
+    banner.style.display = "block";
+    banner.textContent = "🌙 Ya es hora de empezar la rutina para ir a dormir.";
+  } else {
+    banner.style.display = "none";
+  }
+}
+checkSleepRoutine();
+setInterval(checkSleepRoutine, 30000);
+function renderSleep(){
+  var list = document.getElementById("sleepList");
+  var chartCard = document.getElementById("sleepChartCard");
+  var barWrap = document.getElementById("sleepBarWrap");
+  list.innerHTML = "";
+  if(state.sleep.length === 0){
+    list.innerHTML = '<div class="empty-msg">Todavía no anotaste ninguna noche.</div>';
+    chartCard.style.display = "none";
+    return;
+  }
+  chartCard.style.display = "block";
+  barWrap.innerHTML = "";
+  state.sleep.slice(0,10).slice().reverse().forEach(function(s){
+    var h = Math.max(0, Math.min(12, s.hours));
+    var bar = document.createElement("div"); bar.className = "bar";
+    bar.style.height = (h*7)+"px";
+    bar.innerHTML = '<span class="v">'+s.hours+'</span><span class="lbl">'+s.date.slice(5)+'</span>';
+    barWrap.appendChild(bar);
+  });
+  var wrap = document.createElement("div"); wrap.className = "card";
+  state.sleep.forEach(function(s){
+    var div = document.createElement("div"); div.className = "entry";
+    div.innerHTML = '<div class="meta"><span class="tag">'+s.hours+' hs</span><span class="date">'+escapeHtml(s.date)+'</span></div>'+
+      ((s.bedtime||s.waketime) ? '<p style="color:var(--muted);font-size:0.85rem;">'+(s.bedtime?("Durmió: "+escapeHtml(s.bedtime)+" "):"")+(s.waketime?("— Se despertó: "+escapeHtml(s.waketime)):"")+'</p>' : '')+
+      (s.note ? '<p>'+escapeHtml(s.note)+'</p>' : '')+
+      '<button class="icon-btn" data-delsleep="'+s.id+'" style="float:right;">✕</button>';
+    wrap.appendChild(div);
+  });
+  list.appendChild(wrap);
+  list.querySelectorAll("[data-delsleep]").forEach(function(btn){
+    btn.addEventListener("click", function(){ state.sleep = state.sleep.filter(function(s){return s.id!==btn.getAttribute("data-delsleep");}); saveState(); renderSleep(); });
+  });
+}
+renderSleep();
+
+/* TURNOS / OBRA SOCIAL */
+var OS_LINKS = {
+  osde: {name:"OSDE", url:"https://www.osde.com.ar", note:"Entrá con tu usuario y buscá \"Cartilla médica\" o \"Turnos online\"."},
+  ioma: {name:"IOMA", url:"https://www.ioma.gba.gob.ar", note:"Entrá a \"Autogestión Afiliadas/os\" y buscá \"Turnos Online (TOL)\".", disc:"Si tu hijo/a tiene CUD, por la Ley 24.901 le corresponde cobertura 100% de las terapias indicadas (fonoaudiología, psicopedagogía, acompañante terapéutico, transporte, etc.). Si IOMA te la niega, te la demora o te la cubre solo parcial: 1) Hacé el reclamo por escrito (mesa de entradas o Autogestión) y guardá el número de expediente. 2) Si no responden o siguen sin cubrirlo, podés iniciar un amparo — es un recurso legal rápido para casos de salud. Pedí ayuda gratuita en el Colegio de Abogados de tu distrito, la Defensoría del Pueblo de la Provincia, o las asociaciones de \"Redes de apoyo\". Esto es información general, no reemplaza una consulta con un abogado."},
+  swiss: {name:"Swiss Medical", url:"https://www.swissmedical.com.ar", note:"Entrá a \"Mi Swiss Medical\" y buscá la sección Turnos."},
+  galeno: {name:"Galeno", url:"https://www.galeno.com.ar", note:"Buscá la cartilla médica o la app Galeno para turnos."},
+  medife: {name:"Medifé", url:"https://www.medife.com.ar", note:"Buscá \"Medifé Móvil\" o la web para turnos online."}
+};
+function osToggleOtherFields(v){
+  document.getElementById("osOtherFields").style.display = (v === "otra" || !v) ? "block" : "none";
+}
+function osRenderQuickResult(v){
+  var box = document.getElementById("osQuickResult");
+  var o = OS_LINKS[v];
+  if(!o){ box.innerHTML = ""; return; }
+  var html = '<div class="linkCard"><a href="'+o.url+'" target="_blank" rel="noopener">'+o.name+' — sitio oficial</a><span>'+o.note+'</span></div>';
+  if(o.disc){ html += '<div class="linkCard"><b>Si no te cubren un tratamiento por discapacidad</b><span>'+o.disc+'</span></div>'; }
+  box.innerHTML = html;
+}
+function fillOs(){
+  var key = state.obraSocial.key || "";
+  document.getElementById("osSelect").value = key;
+  document.getElementById("osName").value = state.obraSocial.name||"";
+  document.getElementById("osPhone").value = state.obraSocial.phone||"";
+  document.getElementById("osWeb").value = state.obraSocial.website||"";
+  osToggleOtherFields(key);
+  osRenderQuickResult(key);
+}
+fillOs();
+document.getElementById("osSelect").addEventListener("change", function(){
+  osToggleOtherFields(this.value);
+  osRenderQuickResult(this.value);
+});
+document.getElementById("saveOsBtn").addEventListener("click", function(){
+  var key = document.getElementById("osSelect").value;
+  var known = OS_LINKS[key];
+  state.obraSocial = {
+    key: key,
+    name: known ? known.name : document.getElementById("osName").value.trim(),
+    phone: document.getElementById("osPhone").value.trim(),
+    website: known ? known.url : document.getElementById("osWeb").value.trim()
+  };
+  saveState(); alert("Guardado.");
+});
+var RECLAMO_TEMPLATE = "Asunto: Reclamo por cobertura de prestación por discapacidad\n"+
+"Afiliado/a: [NOMBRE DEL HIJO/A] — N° de afiliado: [N° DE AFILIADO]\n\n"+
+"A quien corresponda,\n\n"+
+"Mi nombre es [TU NOMBRE Y APELLIDO], DNI [TU DNI], en mi carácter de [padre/madre/tutor/a] de [NOMBRE DEL HIJO/A], DNI [DNI DEL HIJO/A], afiliado/a a [OBRA SOCIAL, ej: IOMA] bajo el N° [N° DE AFILIADO], quien posee Certificado Único de Discapacidad (CUD) vigente N° [N° DE CUD], expedido el [FECHA DE EMISIÓN].\n\n"+
+"Por medio de la presente, solicito formalmente la cobertura integral (100%) de la siguiente prestación, indicada por [NOMBRE DEL PROFESIONAL O INSTITUCIÓN] mediante orden de fecha [FECHA DE LA ORDEN]:\n"+
+"[DETALLE: tipo de terapia, cantidad de sesiones semanales, transporte, acompañante, etc.]\n\n"+
+"Dicha cobertura corresponde conforme a la Ley Nacional N° 24.901, que garantiza a las personas con discapacidad el acceso a las prestaciones básicas de habilitación y rehabilitación que necesiten, sin costo a cargo del afiliado.\n\n"+
+"Solicito respuesta por escrito y la entrega de constancia de recepción del presente reclamo (número de expediente o trámite).\n\n"+
+"Adjunto: copia de CUD, copia de orden/indicación profesional, copia de DNI.\n\n"+
+"Quedo a la espera de su respuesta.\n\n"+
+"[TU NOMBRE Y APELLIDO]\n[FECHA]\n[TELÉFONO DE CONTACTO]";
+document.getElementById("reclamoTemplate").value = RECLAMO_TEMPLATE;
+document.getElementById("copyReclamoBtn").addEventListener("click", function(){ copyText(RECLAMO_TEMPLATE); });
+document.getElementById("apptDate").value = todayStr();
+document.getElementById("addApptBtn").addEventListener("click", function(){
+  var date = document.getElementById("apptDate").value;
+  var time = document.getElementById("apptTime").value;
+  var w = document.getElementById("apptWith").value.trim();
+  var place = document.getElementById("apptPlace").value.trim();
+  if(!date) return;
+  state.appointments.push({ id: uid(), date: date, time: time||"", withWhom: w, place: place });
+  document.getElementById("apptWith").value = ""; document.getElementById("apptPlace").value = ""; document.getElementById("apptTime").value = "";
+  saveState(); renderAppts();
+});
+function renderAppts(){
+  var list = document.getElementById("apptsList");
+  list.innerHTML = "";
+  if(state.appointments.length === 0){ list.innerHTML = '<div class="empty-msg">Todavía no cargaste turnos.</div>'; return; }
+  var sorted = state.appointments.slice().sort(function(a,b){ return (a.date+a.time).localeCompare(b.date+b.time); });
+  var nowKey = todayStr()+nowHM();
+  var wrap = document.createElement("div"); wrap.className = "card";
+  sorted.forEach(function(a){
+    var isPast = (a.date+(a.time||"00:00")) < nowKey;
+    var div = document.createElement("div"); div.className = "entry";
+    div.innerHTML = '<div class="meta"><span class="tag" style="'+(isPast?"opacity:.5;":"")+'">'+(a.time||"--:--")+'</span><span class="date">'+escapeHtml(a.date)+'</span></div>'+
+      '<h4 style="'+(isPast?"opacity:.5;":"")+'">'+escapeHtml(a.withWhom||"Turno")+'</h4>'+
+      (a.place ? '<p style="'+(isPast?"opacity:.5;":"")+'">'+escapeHtml(a.place)+'</p>' : '')+
+      '<button class="icon-btn" data-delappt="'+a.id+'" style="float:right;">✕</button>';
+    wrap.appendChild(div);
+  });
+  list.appendChild(wrap);
+  list.querySelectorAll("[data-delappt]").forEach(function(btn){
+    btn.addEventListener("click", function(){ state.appointments = state.appointments.filter(function(a){return a.id!==btn.getAttribute("data-delappt");}); saveState(); renderAppts(); });
+  });
+}
+renderAppts();
+
+/* CONTACTOS */
+document.getElementById("addConBtn").addEventListener("click", function(){
+  var name = document.getElementById("conName").value.trim();
+  if(!name) return;
+  state.contacts.unshift({
+    id: uid(), name: name, category: document.getElementById("conCategory").value,
+    phone: document.getElementById("conPhone").value.trim(),
+    address: document.getElementById("conAddress").value.trim(),
+    notes: document.getElementById("conNotes").value.trim()
+  });
+  document.getElementById("conName").value=""; document.getElementById("conPhone").value="";
+  document.getElementById("conAddress").value=""; document.getElementById("conNotes").value="";
+  saveState(); renderContacts();
+});
+function renderContacts(){
+  var list = document.getElementById("contactsList");
+  list.innerHTML = "";
+  if(state.contacts.length === 0){ list.innerHTML = '<div class="empty-msg">Todavía no cargaste contactos.</div>'; return; }
+  var wrap = document.createElement("div"); wrap.className = "card";
+  state.contacts.forEach(function(c){
+    var div = document.createElement("div"); div.className = "entry";
+    div.innerHTML = '<div class="meta"><span class="tag">'+escapeHtml(c.category)+'</span>'+
+      '<button class="icon-btn" data-delcon="'+c.id+'">✕</button></div>'+
+      '<h4>'+escapeHtml(c.name)+'</h4>'+
+      (c.phone ? '<p>📞 <a href="tel:'+escapeHtml(c.phone)+'" style="color:var(--primary-dark);">'+escapeHtml(c.phone)+'</a></p>' : '')+
+      (c.address ? '<p>📍 '+escapeHtml(c.address)+'</p>' : '')+
+      (c.notes ? '<p>'+escapeHtml(c.notes)+'</p>' : '');
+    wrap.appendChild(div);
+  });
+  list.appendChild(wrap);
+  list.querySelectorAll("[data-delcon]").forEach(function(btn){
+    btn.addEventListener("click", function(){ state.contacts = state.contacts.filter(function(c){return c.id!==btn.getAttribute("data-delcon");}); saveState(); renderContacts(); });
+  });
+}
+renderContacts();
+
+/* PARA VOS */
+var AFFIRMATIONS = ["Un ratito cuenta, aunque sea corto.","Estás haciendo más de lo que ves.","Cuidarte a vos también es cuidarlo a él.","No hace falta hacerlo perfecto, alcanza con sostenerlo.","Hoy también vale."];
+function renderSelfCare(){
+  document.getElementById("streakNum").textContent = state.selfCare.streak || 0;
+  document.getElementById("affirmMsg").textContent = AFFIRMATIONS[Math.floor(Math.random()*AFFIRMATIONS.length)];
+  var btn = document.getElementById("checkTodayBtn");
+  if(state.selfCare.lastDate === todayStr()){ btn.textContent = "✔ Ya lo marcaste hoy"; btn.disabled = true; btn.style.opacity = "0.6"; }
+  else { btn.textContent = "Hoy tuve un ratito para mí"; btn.disabled = false; btn.style.opacity = "1"; }
+}
+document.getElementById("checkTodayBtn").addEventListener("click", function(){
+  var today = todayStr();
+  if(state.selfCare.lastDate === today) return;
+  var yesterday = new Date(Date.now()-86400000).toISOString().slice(0,10);
+  state.selfCare.streak = (state.selfCare.lastDate === yesterday) ? (state.selfCare.streak||0)+1 : 1;
+  state.selfCare.lastDate = today;
+  saveState(); renderSelfCare();
+});
+renderSelfCare();
+checkMedAlerts();
+fillDiagCheckboxes();
+applyDiagFilter();
+
+/* PARA VOS - FICHAS COMPLETAS DE CADA TECNICA */
+var VOS_TECNICAS = {
+  respiracion: {
+    title: "Respiración para bajar el estrés",
+    html: '<p><b>¿Para qué sirve?</b> Es una técnica de regulación fisiológica: cuando estamos en alerta o angustiados, la respiración se vuelve corta y torácica, como preparando al cuerpo para "pelear o huir". Alargar la exhalación hace lo contrario: activa el sistema nervioso parasimpático (a través del nervio vago), baja la frecuencia cardíaca y le avisa al cuerpo que, por ahora, no hay un peligro real al que responder.</p>'+
+      '<p><b>¿De dónde viene?</b> Es una herramienta clásica de manejo del estrés y de la ansiedad usada en terapia cognitivo-conductual (TCC) y en enfoques psicofisiológicos — no requiere ningún marco teórico particular, funciona por su efecto directo sobre el cuerpo.</p>'+
+      '<p><b>Cómo hacerla:</b> Inhalá contando hasta 4, sostené 3 segundos, exhalá contando hasta 4 (más lento que la inhalación) y sostené 2 segundos antes de volver a empezar. Un minuto alcanza para empezar a notar el efecto; en momentos de mucha angustia puede no sentirse gran cosa de entrada, y es esperable — el beneficio se nota más cuando se practica seguido, no solo en el pico de la crisis.</p>'
+  },
+  grounding: {
+    title: "Técnica 5-4-3-2-1 (grounding)",
+    html: '<p><b>¿Para qué sirve?</b> Es una técnica de "anclaje" (grounding) para momentos de desborde, ansiedad alta o disociación leve (esa sensación de estar "fuera de tu cuerpo" o de que todo se siente irreal). Dirigir la atención, uno por uno, a los sentidos corta el círculo de pensamientos catastróficos y te vuelve a traer al presente, a lo que está pasando acá y ahora en lugar de a lo que tu mente está anticipando.</p>'+
+      '<p><b>¿De dónde viene?</b> Es una técnica de base conductual y de mindfulness, muy usada en el tratamiento de la ansiedad, el pánico y el estrés postraumático.</p>'+
+      '<p><b>Cómo hacerla:</b> Nombrá, en silencio o en voz alta:</p>'+
+      '<div class="step"><div class="num">5</div><div class="txt">cosas que ves a tu alrededor</div></div>'+
+      '<div class="step"><div class="num">4</div><div class="txt">cosas que podés tocar (y tocalas si podés)</div></div>'+
+      '<div class="step"><div class="num">3</div><div class="txt">cosas que escuchás</div></div>'+
+      '<div class="step"><div class="num">2</div><div class="txt">cosas que podés oler</div></div>'+
+      '<div class="step"><div class="num">1</div><div class="txt">cosa que podés saborear</div></div>'+
+      '<p>No hace falta hacerlo perfecto ni en orden estricto — lo que importa es el movimiento de la atención hacia lo sensorial y concreto.</p>'
+  },
+  reencuadre: {
+    title: "Reencuadrar un pensamiento automático (TCC)",
+    html: '<p><b>¿Para qué sirve?</b> En Terapia Cognitivo-Conductual, un "pensamiento automático" es una idea que aparece sola, muy rápido, y que solemos dar por cierta sin cuestionarla ("no voy a poder con esto", "soy un desastre como madre/padre"). El problema no es solo el pensamiento en sí, sino que lo tomamos como un hecho en lugar de como una interpretación — y eso dispara angustia, culpa o desesperanza de forma automática.</p>'+
+      '<p><b>¿De dónde viene?</b> Es el núcleo del modelo cognitivo de Aaron Beck: la idea de que no es la situación la que nos angustia directamente, sino la lectura que hacemos de ella. La reestructuración cognitiva es la técnica central de la TCC para trabajar con esos pensamientos.</p>'+
+      '<p><b>Cómo hacerlo, paso a paso:</b></p>'+
+      '<div class="step"><div class="num">1</div><div class="txt"><b>Identificalo:</b> ¿cuál es la frase exacta que te estás diciendo? Ponerla en palabras concretas (no solo "me siento mal") ya ayuda a tomar distancia.</div></div>'+
+      '<div class="step"><div class="num">2</div><div class="txt"><b>Cuestionalo:</b> ¿es 100% cierto? ¿Hay evidencia a favor y en contra? ¿Qué le dirías a otra madre o padre que te contara exactamente esto?</div></div>'+
+      '<div class="step"><div class="num">3</div><div class="txt"><b>Reformulalo:</b> armá una versión más realista y amable — no necesariamente "positiva a la fuerza". Por ejemplo, de "no voy a poder con esto" a "hoy es un día difícil, y está bien pedir ayuda".</div></div>'+
+      '<p>Esto no es "pensar en positivo": es revisar si el pensamiento automático realmente resiste el análisis, o si es una lectura distorsionada del momento.</p>'
+  },
+  defusion: {
+    title: "Defusión cognitiva (ACT)",
+    html: '<p><b>¿Para qué sirve?</b> Cuando "nos fusionamos" con un pensamiento, lo vivimos como si fuera un hecho objetivo sobre nosotros mismos ("soy un desastre") en lugar de una actividad mental pasajera ("estoy teniendo el pensamiento de que soy un desastre"). La defusión no busca cambiar el contenido del pensamiento ni discutir si es verdadero o falso — busca cambiar la relación que tenés con él, para que pese menos.</p>'+
+      '<p><b>¿De dónde viene?</b> Es una técnica central de la Terapia de Aceptación y Compromiso (ACT, por Acceptance and Commitment Therapy, desarrollada por Steven Hayes), dentro de las llamadas terapias de tercera generación o contextuales. A diferencia de la TCC clásica, la ACT no apunta tanto a cambiar o cuestionar el pensamiento (ver "Reencuadrar un pensamiento automático"), sino a quitarle peso literal.</p>'+
+      '<p><b>Cómo hacerlo:</b> Agregale al pensamiento el prefijo "Estoy teniendo el pensamiento de que...". Por ejemplo, en vez de pensar "soy un desastre", pensar "estoy teniendo el pensamiento de que soy un desastre". Suena distinto, y eso no es casual: pone al pensamiento como un evento mental que está pasando, no como una verdad sobre vos. Con práctica, esta distancia se puede profundizar (por ejemplo, agregando "...y noto que mi mente me dice eso cuando estoy cansada/o").</p>'
+  },
+  valores: {
+    title: "Tu brújula de valores (ACT)",
+    html: '<p><b>¿Para qué sirve?</b> En los días difíciles es fácil quedar atrapado evaluando todo por el resultado inmediato ("hoy fue un desastre", "no lo logré"). Trabajar con valores propone otra pregunta: más allá de cómo salió hoy, ¿hacia dónde querés ir vos como madre o padre? Los valores no se "logran" ni se tachan de una lista — son una dirección sostenida en el tiempo, no una meta puntual.</p>'+
+      '<p><b>¿De dónde viene?</b> Es uno de los seis procesos centrales del modelo de flexibilidad psicológica de la ACT (junto con la aceptación, la defusión, el contacto con el presente, el self como contexto y la acción comprometida). La idea es que el sufrimiento muchas veces viene de pelear contra lo que no se puede controlar, mientras se pierde de vista lo que sí se puede elegir: hacia dónde actuar.</p>'+
+      '<p><b>Cómo hacerlo:</b> Preguntate: ¿qué tipo de madre o padre querés ser, más allá del resultado de hoy? ¿Qué es lo que más te importa sostener — paciencia, presencia, humor, constancia, honestidad? Volver a esa brújula no borra lo difícil del día ni garantiza que mañana salga mejor, pero da un punto fijo desde donde seguir actuando, incluso en los días en que el resultado no acompaña.</p>'
+  },
+  aceptacion: {
+    title: "Aceptar la emoción, sin pelear contra ella (ACT)",
+    html: '<p><b>¿Para qué sirve?</b> Frente a una emoción fuerte (bronca, culpa, tristeza), la reacción más común es pelear contra ella — "no debería sentir esto", "tengo que calmarme ya". Paradójicamente, esa lucha suele aumentar la intensidad de la emoción en lugar de bajarla, porque le suma una capa de malestar sobre el malestar original.</p>'+
+      '<p><b>¿De dónde viene?</b> Este es el proceso de "aceptación" dentro de la ACT, opuesto a lo que se llama evitación experiencial (el intento sistemático de no sentir, no pensar o no recordar algo incómodo). La ACT propone que gran parte del sufrimiento psicológico no viene del dolor en sí, sino del esfuerzo por evitarlo o eliminarlo a toda costa.</p>'+
+      '<p><b>Cómo hacerlo:</b> Nombrá la emoción sin juzgarla ("estoy sintiendo mucha bronca ahora mismo") y hacele lugar, como a una visita incómoda que en algún momento se va a ir. Aceptar no significa resignarse ni que esté todo bien — significa dejar de gastar energía en negar lo que ya está pasando, para poder seguir actuando según lo que te importa (ver "Tu brújula de valores") incluso mientras la emoción sigue ahí.</p>'
+  }
+};
+function openVosDetail(key){
+  var t = VOS_TECNICAS[key];
+  if(!t) return;
+  document.getElementById("vosDetailTitle").textContent = t.title;
+  document.getElementById("vosDetailBody").innerHTML = t.html;
+  showScreen("vosDetail");
+}
+document.querySelectorAll("[data-vos-open]").forEach(function(el){
+  el.addEventListener("click", function(e){
+    e.preventDefault();
+    openVosDetail(el.getAttribute("data-vos-open"));
+  });
+});
+document.getElementById("vosDetailBack").addEventListener("click", function(){ showScreen("vos"); });
+
+/* RESPIRACION GUIADA */
+document.getElementById("breathStartBtn").addEventListener("click", function(){
+  var circle = document.getElementById("breathCircle");
+  var btn = document.getElementById("breathStartBtn");
+  btn.disabled = true; btn.textContent = "Respirando...";
+  var phases = [
+    {label:"Inhalá...", scale:1.4, dur:4000},
+    {label:"Sostené...", scale:1.4, dur:3000},
+    {label:"Exhalá...", scale:1, dur:4000},
+    {label:"Sostené...", scale:1, dur:2000}
+  ];
+  var elapsed = 0, totalMs = 60000;
+  function runPhase(i){
+    if(elapsed >= totalMs){
+      circle.textContent = "Listo 🙂"; circle.style.transform = "scale(1)";
+      btn.disabled = false; btn.textContent = "Empezar (1 minuto)";
+      return;
+    }
+    var p = phases[i % phases.length];
+    circle.textContent = p.label;
+    circle.style.transition = "transform "+(p.dur/1000)+"s ease-in-out";
+    circle.style.transform = "scale("+p.scale+")";
+    elapsed += p.dur;
+    setTimeout(function(){ runPhase(i+1); }, p.dur);
+  }
+  runPhase(0);
+});
+
+/* SPLASH + TOUR */
+var TOUR_STEPS = [
+  "¡Hola! Soy tu guía en Ancla. Te cuento rápido para qué sirve cada parte.",
+  "Arriba de todo podés subir la foto o el PDF de tu CUD, para tenerlo siempre a mano.",
+  "Para anotar todo lo que le pasa a tu hijo/a, incluidos los logros: Cuaderno, Para el médico, Medicación y Sueño.",
+  "Para trámites e información: Primeros pasos, Leyes que ayudan, Ayuda económica, Turnos y obra social, y Contactos.",
+  "Documentos es para guardar estudios y órdenes médicas, y Redes de apoyo tiene asociaciones reales para contactar.",
+  "Y la más importante: Para vos. Ahí hay herramientas para bajar tu propio estrés.",
+  "Listo, ¡dale! Tocá cualquier botón del menú para entrar. Si querés volver a ver esto, apretá \"¿Cómo funciona esta app?\"."
+];
+var tourIndex = 0;
+function showTourStep(){
+  document.getElementById("tourText").textContent = TOUR_STEPS[tourIndex];
+  document.getElementById("tourNextBtn").textContent = (tourIndex === TOUR_STEPS.length - 1) ? "Entendido" : "Siguiente";
+}
+function startTour(){
+  tourIndex = 0;
+  document.getElementById("tourOverlay").style.display = "flex";
+  showTourStep();
+}
+function closeTour(){
+  document.getElementById("tourOverlay").style.display = "none";
+  try{ localStorage.setItem("mi_brujula_tour_seen", "1"); }catch(e){}
+}
+document.getElementById("tourNextBtn").addEventListener("click", function(){
+  if(tourIndex === TOUR_STEPS.length - 1){ closeTour(); return; }
+  tourIndex++; showTourStep();
+});
+document.getElementById("tourSkipBtn").addEventListener("click", closeTour);
+document.getElementById("helpTourBtn").addEventListener("click", startTour);
+
+/* DIAGNOSTICO (filtro de contenido) */
+function fillDiagCheckboxes(){
+  document.getElementById("diagAutismo").checked = !!state.diagnosisFilter.autismo;
+  document.getElementById("diagTdah").checked = !!state.diagnosisFilter.tdah;
+  document.getElementById("diagTda").checked = !!state.diagnosisFilter.tda;
+  document.getElementById("diagAutismo2").checked = !!state.diagnosisFilter.autismo;
+  document.getElementById("diagTdah2").checked = !!state.diagnosisFilter.tdah;
+  document.getElementById("diagTda2").checked = !!state.diagnosisFilter.tda;
+}
+function applyDiagFilter(){
+  var sel = [];
+  if(state.diagnosisFilter.autismo) sel.push("autismo");
+  if(state.diagnosisFilter.tdah) sel.push("tdah");
+  if(state.diagnosisFilter.tda) sel.push("tda");
+  document.querySelectorAll("[data-diag]").forEach(function(el){
+    var tags = el.getAttribute("data-diag").split(",");
+    var show = sel.length === 0 || tags.some(function(t){ return sel.indexOf(t) !== -1; });
+    el.style.display = show ? "" : "none";
+  });
+}
+function afterDiagOverlay(){
+  var seen = false;
+  try{ seen = localStorage.getItem("mi_brujula_tour_seen") === "1"; }catch(e){}
+  if(!seen) startTour();
+}
+document.getElementById("diagContinueBtn").addEventListener("click", function(){
+  state.diagnosisFilter.autismo = document.getElementById("diagAutismo").checked;
+  state.diagnosisFilter.tdah = document.getElementById("diagTdah").checked;
+  state.diagnosisFilter.tda = document.getElementById("diagTda").checked;
+  state.diagnosisFilter.configured = true;
+  saveState(); applyDiagFilter(); fillDiagCheckboxes();
+  document.getElementById("diagOverlay").style.display = "none";
+  afterDiagOverlay();
+});
+document.getElementById("diagSkipBtn").addEventListener("click", function(){
+  state.diagnosisFilter.configured = true;
+  saveState();
+  document.getElementById("diagOverlay").style.display = "none";
+  afterDiagOverlay();
+});
+document.getElementById("diagSaveBtn").addEventListener("click", function(){
+  state.diagnosisFilter.autismo = document.getElementById("diagAutismo2").checked;
+  state.diagnosisFilter.tdah = document.getElementById("diagTdah2").checked;
+  state.diagnosisFilter.tda = document.getElementById("diagTda2").checked;
+  state.diagnosisFilter.configured = true;
+  saveState(); applyDiagFilter(); fillDiagCheckboxes();
+  alert("Guardado.");
+});
+document.getElementById("splashStartBtn").addEventListener("click", function(){
+  document.getElementById("splashScreen").style.display = "none";
+  if(!state.diagnosisFilter.configured){
+    fillDiagCheckboxes();
+    document.getElementById("diagOverlay").style.display = "flex";
+  } else {
+    afterDiagOverlay();
+  }
+});
+
+/* DOCUMENTOS (Supabase: cuenta + archivos en la nube) */
+var SB_URL = "https://wpdypphnevrcgapqcxlg.supabase.co";
+var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndwZHlwcGhuZXZyY2dhcHFjeGxnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MjYwNDgsImV4cCI6MjExMzEwMjA0OH0.yioC6S6g4lubSEu4Atq1kDlopXpkWCtDr7yvpW17RJA";
+var sb = (window.supabase && window.supabase.createClient) ? window.supabase.createClient(SB_URL, SB_KEY) : null;
+var docAuthMode = "signup";
+
+function docSetMsg(text, isError){
+  var el = document.getElementById("docAuthMsg");
+  if(!el) return;
+  el.textContent = text || "";
+  el.style.color = isError ? "#B33A3A" : "";
+}
+
+if(sb){
+  document.getElementById("docAuthToggle").addEventListener("click", function(e){
+    e.preventDefault();
+    docAuthMode = (docAuthMode === "signup") ? "login" : "signup";
+    document.getElementById("docAuthTitle").textContent = (docAuthMode === "signup") ? "Crear cuenta" : "Ingresar";
+    document.getElementById("docAuthBtn").textContent = (docAuthMode === "signup") ? "Crear cuenta" : "Ingresar";
+    e.target.textContent = (docAuthMode === "signup") ? "Ingresar" : "Crear cuenta";
+    docSetMsg("");
+  });
+
+  document.getElementById("docAuthBtn").addEventListener("click", function(){
+    var email = document.getElementById("docEmail").value.trim();
+    var pass = document.getElementById("docPass").value;
+    if(!email || !pass){ docSetMsg("Completá email y contraseña.", true); return; }
+    if(pass.length < 6){ docSetMsg("La contraseña necesita al menos 6 caracteres.", true); return; }
+    docSetMsg("Un momento...");
+    var action = (docAuthMode === "signup")
+      ? sb.auth.signUp({ email: email, password: pass })
+      : sb.auth.signInWithPassword({ email: email, password: pass });
+    action.then(function(res){
+      if(res.error){ docSetMsg(res.error.message, true); return; }
+      if(docAuthMode === "signup" && res.data && res.data.user && !res.data.session){
+        docSetMsg("Cuenta creada. Revisá tu email para confirmar y después ingresá acá con la misma contraseña.");
+        return;
+      }
+      docShowApp();
+    });
+  });
+
+  function docShowApp(){
+    document.getElementById("docAuthBox").style.display = "none";
+    document.getElementById("docAppBox").style.display = "block";
+    sb.auth.getUser().then(function(res){
+      var email = res.data && res.data.user ? res.data.user.email : "";
+      document.getElementById("docWhoAmI").textContent = "Conectado como: " + email;
+    });
+    docLoadList();
+    cudQuickRefresh();
+  }
+
+  function cudQuickRefresh(){
+    var hint = document.getElementById("cudQuickHint");
+    var thumbWrap = document.getElementById("cudQuickThumbWrap");
+    var thumb = document.getElementById("cudQuickThumb");
+    var btn = document.getElementById("cudQuickBtn");
+    if(!hint || !thumbWrap || !thumb || !btn) return;
+    sb.auth.getUser().then(function(res){
+      var user = res.data && res.data.user;
+      if(!user){
+        hint.textContent = "Guardá la foto o el PDF de tu Certificado Único de Discapacidad para tenerlo siempre a mano.";
+        thumbWrap.style.display = "none";
+        btn.textContent = "Subir mi CUD";
+        return;
+      }
+      sb.from("doc_notes").select("*").then(function(r){
+        var rows = (r.data||[]).filter(function(row){ return row.data && row.data.category === "CUD"; });
+        if(rows.length === 0){
+          hint.textContent = "Todavía no subiste tu CUD. Guardalo acá para tenerlo siempre a mano.";
+          thumbWrap.style.display = "none";
+          btn.textContent = "Subir mi CUD";
+          return;
+        }
+        var doc = rows[0];
+        var when = doc.data.uploaded_at ? new Date(doc.data.uploaded_at).toLocaleDateString() : "";
+        hint.textContent = when ? ("Subido el " + when + ". Podés verlo o subir una versión nueva.") : "Ya tenés tu CUD guardado.";
+        btn.textContent = "Ver / actualizar mi CUD";
+        var path = doc.data.path || "";
+        if(/\.(jpg|jpeg|png|webp|gif)$/i.test(path)){
+          sb.storage.from("docs").createSignedUrl(path, 3600).then(function(sres){
+            if(sres.data && sres.data.signedUrl){ thumb.src = sres.data.signedUrl; thumbWrap.style.display = "block"; }
+          });
+        } else {
+          thumbWrap.style.display = "none";
+        }
+      });
+    });
+  }
+
+  sb.auth.getSession().then(function(res){
+    if(res.data && res.data.session){ docShowApp(); } else { cudQuickRefresh(); }
+  });
+
+  document.getElementById("docLogoutBtn").addEventListener("click", function(){
+    sb.auth.signOut().then(function(){
+      document.getElementById("docAppBox").style.display = "none";
+      document.getElementById("docAuthBox").style.display = "block";
+      document.getElementById("docList").innerHTML = "";
+      document.getElementById("docEmail").value = "";
+      document.getElementById("docPass").value = "";
+    });
+  });
+
+  document.getElementById("docUploadBtn").addEventListener("click", function(){
+    var fileInput = document.getElementById("docFile");
+    var file = fileInput.files[0];
+    var category = document.getElementById("docCategory").value;
+    var title = document.getElementById("docTitle").value.trim() || category;
+    var msgEl = document.getElementById("docUploadMsg");
+    if(!file){ msgEl.textContent = "Elegí un archivo primero."; return; }
+    msgEl.textContent = "Subiendo...";
+    sb.auth.getUser().then(function(res){
+      var user = res.data.user;
+      if(!user){ msgEl.textContent = "Tenés que iniciar sesión."; return; }
+      var path = user.id + "/" + Date.now() + "_" + file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+      sb.storage.from("docs").upload(path, file).then(function(upRes){
+        if(upRes.error){ msgEl.textContent = "Error al subir: " + upRes.error.message; return; }
+        sb.from("doc_notes").insert({
+          user_id: user.id,
+          data: { category: category, title: title, path: path, uploaded_at: new Date().toISOString() }
+        }).then(function(insRes){
+          if(insRes.error){ msgEl.textContent = "Error al guardar: " + insRes.error.message; return; }
+          msgEl.textContent = "Listo, documento guardado.";
+          document.getElementById("docTitle").value = "";
+          fileInput.value = "";
+          docLoadList();
+          cudQuickRefresh();
+        });
+      });
+    });
+  });
+
+  function docLoadList(){
+    var list = document.getElementById("docList");
+    list.innerHTML = '<div class="card"><p class="hint">Cargando...</p></div>';
+    sb.from("doc_notes").select("*").order("created_at", { ascending: false }).then(function(res){
+      if(res.error){ list.innerHTML = '<div class="card"><p class="hint">No se pudo cargar: '+escapeHtml(res.error.message)+'</p></div>'; return; }
+      var rows = res.data || [];
+      if(rows.length === 0){ list.innerHTML = '<div class="card"><p class="hint" style="margin-bottom:0;">Todavía no subiste documentos.</p></div>'; return; }
+      var html = '<div class="card"><h3>Tus documentos</h3>';
+      rows.forEach(function(row){
+        var d = row.data || {};
+        html += '<div class="linkCard"><b>'+escapeHtml(d.title||"")+'</b> <span>('+escapeHtml(d.category||"")+')</span>'
+          + '<div style="margin-top:6px;"><button class="btn secondary" data-view="'+row.id+'" data-path="'+escapeHtml(d.path||"")+'" style="margin-right:6px;">Ver</button>'
+          + '<button class="btn secondary" data-del="'+row.id+'" data-path="'+escapeHtml(d.path||"")+'">Eliminar</button></div></div>';
+      });
+      html += '</div>';
+      list.innerHTML = html;
+      list.querySelectorAll("[data-view]").forEach(function(btn){
+        btn.addEventListener("click", function(){
+          var path = btn.getAttribute("data-path");
+          sb.storage.from("docs").createSignedUrl(path, 3600).then(function(sres){
+            if(sres.data && sres.data.signedUrl){ window.open(sres.data.signedUrl, "_blank"); }
+          });
+        });
+      });
+      list.querySelectorAll("[data-del]").forEach(function(btn){
+        btn.addEventListener("click", function(){
+          if(!confirm("¿Eliminar este documento?")) return;
+          var id = btn.getAttribute("data-del");
+          var path = btn.getAttribute("data-path");
+          sb.storage.from("docs").remove([path]).then(function(){
+            sb.from("doc_notes").delete().eq("id", id).then(function(){ docLoadList(); cudQuickRefresh(); });
+          });
+        });
+      });
+    });
+  }
+}
+
+/* NOTIFICACIONES PUSH REALES (service worker + VAPID) */
+var VAPID_PUBLIC_KEY = "BAjfGMtjQ50uHZnWtEcbYtFpV0pjaAvBj_jmPHxAzmT3ke8QD7Gg6HkITweaKWg6HZ5Zr7DJeRRNRxeMgJx7WFY";
+function urlBase64ToUint8Array(base64String){
+  var padding = "=".repeat((4 - base64String.length % 4) % 4);
+  var base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  var rawData = window.atob(base64);
+  var outputArray = new Uint8Array(rawData.length);
+  for(var i = 0; i < rawData.length; i++){ outputArray[i] = rawData.charCodeAt(i); }
+  return outputArray;
+}
+function setPushHint(text){ var el = document.getElementById("pushHint"); if(el) el.textContent = text; }
+function refreshPushStatus(){
+  if(!("serviceWorker" in navigator) || !("PushManager" in window)){
+    setPushHint("Este navegador no soporta notificaciones push. Probá desde el celular con Chrome o Safari actualizado.");
+    return;
+  }
+  if(!sb){ return; }
+  sb.auth.getUser().then(function(res){
+    var user = res.data && res.data.user;
+    var btn = document.getElementById("enablePushBtn");
+    if(!user){
+      setPushHint("Activalas para que te avise aunque tengas la app cerrada. Primero necesitás crear tu cuenta en \"Documentos\" (es gratis y es la misma cuenta).");
+      if(btn){ btn.textContent = "Crear mi cuenta primero"; }
+      return;
+    }
+    navigator.serviceWorker.getRegistration().then(function(reg){
+      if(reg){
+        reg.pushManager.getSubscription().then(function(sub){
+          if(sub){ setPushHint("Notificaciones activadas en este celular. Vas a recibir el aviso de la medicación aunque tengas la app cerrada."); if(btn) btn.textContent = "Notificaciones activadas ✓"; }
+          else { setPushHint("Activalas para que te avise aunque tengas la app cerrada."); if(btn) btn.textContent = "Activar notificaciones en este celular"; }
+        });
+      } else if(btn){ btn.textContent = "Activar notificaciones en este celular"; }
+    });
+  });
+}
+document.getElementById("enablePushBtn").addEventListener("click", function(){
+  if(!sb){ return; }
+  sb.auth.getUser().then(function(res){
+    var user = res.data && res.data.user;
+    if(!user){ showScreen("documentos"); return; }
+    if(!("serviceWorker" in navigator) || !("PushManager" in window)){
+      setPushHint("Este navegador no soporta notificaciones push.");
+      return;
+    }
+    setPushHint("Activando...");
+    navigator.serviceWorker.register("sw.js").then(function(reg){
+      return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) });
+    }).then(function(sub){
+      return sb.from("push_subscriptions").upsert({
+        user_id: user.id,
+        endpoint: sub.endpoint,
+        subscription: sub.toJSON()
+      }, { onConflict: "user_id,endpoint" });
+    }).then(function(upRes){
+      if(upRes && upRes.error){ setPushHint("No se pudo activar: " + upRes.error.message); return; }
+      syncReminders();
+      refreshPushStatus();
+    }).catch(function(err){
+      setPushHint("No se pudo activar (" + (err && err.message ? err.message : "revisá los permisos de notificaciones del celular") + ").");
+    });
+  });
+});
+function syncReminders(){
+  if(!sb) return;
+  sb.auth.getUser().then(function(res){
+    var user = res.data && res.data.user;
+    if(!user) return;
+    sb.from("reminders").delete().eq("user_id", user.id).eq("kind", "medicacion").then(function(){
+      var rows = [];
+      state.medications.forEach(function(m){
+        m.times.forEach(function(t){
+          rows.push({ user_id: user.id, kind: "medicacion", label: m.name + (m.dose ? " ("+m.dose+")" : ""), remind_type: "daily_time", daily_time: t + ":00", active: true });
+        });
+      });
+      if(rows.length > 0){ sb.from("reminders").insert(rows); }
+    });
+  });
+}
+if(sb){ refreshPushStatus(); }
+
+})();
+</script>
+</body>
+</html>
