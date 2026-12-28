@@ -29,10 +29,20 @@ self.addEventListener("push", function(event){
 self.addEventListener("notificationclick", function(event){
   event.notification.close();
   var url = (event.notification.data && event.notification.data.url) || "./";
+  /* Si la app ya está abierta, un focus() solo la trae al frente pero no
+     cambia de pantalla (cambiar nada más el hash no hace que la página
+     vuelva a correr su script). Por eso además le mandamos el link por
+     postMessage: la página escucha ese mensaje y abre el ejercicio sola.
+     Si no hay ninguna ventana abierta, se abre una nueva con el link, que
+     sí lee el ejercicio al cargar. */
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function(list){
       for(var i = 0; i < list.length; i++){
-        if("focus" in list[i]) return list[i].focus();
+        var client = list[i];
+        if("focus" in client){
+          client.postMessage({ type: "ancla-abrir-link", url: url });
+          return client.focus();
+        }
       }
       if(self.clients.openWindow) return self.clients.openWindow(url);
     })

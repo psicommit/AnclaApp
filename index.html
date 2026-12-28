@@ -259,6 +259,7 @@
         </div>
         <div id="medTimesChips"></div>
         <button class="btn block" id="addMedBtn">Agregar medicación</button>
+        <p class="hint" id="addMedHint" style="margin-top:8px;margin-bottom:0;"></p>
       </div>
       <div id="medsList"></div>
     </div>
@@ -277,6 +278,7 @@
         <input type="time" id="sleepWaketime">
         <textarea id="sleepNote" placeholder="Notas (se despertó varias veces, durmió de corrido, etc.)"></textarea>
         <button class="btn block" id="addSleepBtn">Guardar</button>
+        <p class="hint" id="sleepHint" style="margin-top:8px;margin-bottom:0;"></p>
       </div>
       <div class="card">
         <h3>Rutina para ir a dormir</h3>
@@ -366,7 +368,7 @@
           <span>El formulario oficial del paso 2, gratis y sin abogado.</span>
         </div>
         <div class="linkCard">
-          <a href="https://www.cpacf.org.ar/serv_com.php?sec=consultorio_juridico_gratuito" target="_blank" rel="noopener">Colegio de Abogados de tu distrito — consultorio jurídico gratuito</a>
+          <a href="https://new.cpacf.org.ar/noticia/5151/consultorio-juridico-gratuito" target="_blank" rel="noopener">Colegio de Abogados de tu distrito — consultorio jurídico gratuito</a>
           <span>Este link es del de CABA (CPACF); cada provincia tiene el propio — buscá "Colegio de Abogados [tu ciudad] consultorio jurídico gratuito".</span>
         </div>
         <div class="linkCard">
@@ -731,7 +733,19 @@ function escapeHtml(s){
     return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c];
   });
 }
-function todayStr(){ return new Date().toISOString().slice(0,10); }
+function todayStr(){
+  /* Fecha de HOY según la hora local del celular, no UTC.
+     new Date().toISOString() da la fecha en UTC, que en Argentina (UTC-3)
+     cambia de día a las 21:00 hora local en vez de a medianoche — eso hacía
+     que una dosis ya tomada volviera a aparecer como pendiente a las 21:00,
+     y que el Cuaderno y la racha de autocuidado mostraran el día siguiente
+     antes de tiempo. */
+  var d = new Date();
+  var y = d.getFullYear();
+  var m = d.getMonth()+1; m = (m<10?"0":"")+m;
+  var day = d.getDate(); day = (day<10?"0":"")+day;
+  return y+"-"+m+"-"+day;
+}
 function nowHM(){ var d=new Date(); return (d.getHours()<10?"0":"")+d.getHours()+":"+(d.getMinutes()<10?"0":"")+d.getMinutes(); }
 
 /* NAVIGATION (coordinada con el botón de volver del celular) */
@@ -756,6 +770,17 @@ window.addEventListener("popstate", function(ev){
 });
 if(!history.state || !history.state.anclaScreen){
   history.replaceState({ anclaScreen: "menu" }, "", location.hash || "#menu");
+}
+/* Quien ya pasó la bienvenida (ya configuró el diagnóstico) no tiene que verla
+   de nuevo en cada recarga — y además hay que mostrar la sección en la que
+   estaba, no siempre el menú: antes esto no pasaba, así que al recargar en
+   una sección cualquiera, volvía la bienvenida y después, siempre, el menú. */
+if(state.diagnosisFilter && state.diagnosisFilter.configured){
+  var splashEl = document.getElementById("splashScreen");
+  if(splashEl) splashEl.style.display = "none";
+  var diagEl = document.getElementById("diagOverlay");
+  if(diagEl) diagEl.style.display = "none";
+  renderScreenDom(history.state.anclaScreen || "menu");
 }
 document.querySelectorAll("[data-go]").forEach(function(el){
   el.addEventListener("click", function(){ showScreen(el.getAttribute("data-go")); closeDrawer(); });
@@ -884,13 +909,26 @@ document.getElementById("addMedTimeBtn").addEventListener("click", function(){
   renderPendingMedTimes();
 });
 document.getElementById("addMedBtn").addEventListener("click", function(){
+  var hint = document.getElementById("addMedHint");
   var name = document.getElementById("medName").value.trim();
   var dose = document.getElementById("medDose").value.trim();
-  if(!name || pendingMedTimes.length === 0) return;
+  /* Si eligió un horario en el reloj pero no tocó "+ Agregar horario", lo sumamos igual
+     en vez de guardar en silencio sin ese horario (o no guardar nada). */
+  var pickedTime = document.getElementById("medTimeInput").value;
+  if(pickedTime && pendingMedTimes.indexOf(pickedTime) === -1){ pendingMedTimes.push(pickedTime); pendingMedTimes.sort(); }
+  if(!name){ hint.textContent = "Falta el nombre del medicamento."; hint.style.color = "#b00020"; return; }
+  if(pendingMedTimes.length === 0){ hint.textContent = "Elegí al menos un horario antes de guardar."; hint.style.color = "#b00020"; return; }
   state.medications.push({ id: uid(), name: name, dose: dose, times: pendingMedTimes.slice() });
   document.getElementById("medName").value = ""; document.getElementById("medDose").value = "";
+  document.getElementById("medTimeInput").value = "";
   pendingMedTimes = []; renderPendingMedTimes();
-  saveState(); renderMeds(); syncReminders();
+  saveState(); renderMeds();
+  hint.style.color = "";
+  hint.textContent = sb ? "Guardando y avisando al servidor..." : "✓ Guardado en este celular.";
+  syncReminders().then(function(ok){
+    if(!sb) return;
+    hint.textContent = (ok === false) ? "Se guardó acá, pero no se pudo avisar al servidor — probá de nuevo con internet." : "✓ Guardado y sincronizado.";
+  });
 });
 function medKey(medId, time, date){ return date+"|"+medId+"|"+time; }
 function renderMeds(){
@@ -960,9 +998,15 @@ setInterval(function(){
 /* SUEÑO */
 document.getElementById("sleepDate").value = todayStr();
 document.getElementById("addSleepBtn").addEventListener("click", function(){
+  var sleepHint = document.getElementById("sleepHint");
   var date = document.getElementById("sleepDate").value || todayStr();
   var hours = parseFloat(document.getElementById("sleepHours").value);
-  if(isNaN(hours)) return;
+  /* El min/max del input HTML no alcanza: no hay <form> que los haga cumplir al
+     tocar "Guardar", así que sin esto se podían guardar valores imposibles
+     como -5 o 99 horas. */
+  if(isNaN(hours)){ sleepHint.textContent = "Ingresá cuántas horas durmió."; return; }
+  if(hours < 0 || hours > 24){ sleepHint.textContent = "Las horas tienen que estar entre 0 y 24."; return; }
+  sleepHint.textContent = "";
   var note = document.getElementById("sleepNote").value.trim();
   var bedtime = document.getElementById("sleepBedtime").value || "";
   var waketime = document.getElementById("sleepWaketime").value || "";
@@ -1445,6 +1489,7 @@ if(sb){
       if(!user){
         hint.textContent = "Guardá la foto o el PDF de tu Certificado Único de Discapacidad para tenerlo siempre a mano.";
         thumbWrap.style.display = "none";
+        thumb.removeAttribute("src"); /* por privacidad: que no quede la imagen del CUD en el DOM tras cerrar sesión */
         btn.textContent = "Subir mi CUD";
         return;
       }
@@ -1483,6 +1528,10 @@ if(sb){
       document.getElementById("docList").innerHTML = "";
       document.getElementById("docEmail").value = "";
       document.getElementById("docPass").value = "";
+      /* El CUD (miniatura y botón "Ver/actualizar") vive también en el inicio,
+         fuera de esta pantalla — sin esto quedaba visible ahí después de cerrar
+         sesión, un problema de privacidad en un celular compartido. */
+      cudQuickRefresh();
     });
   });
 
@@ -1619,20 +1668,29 @@ document.getElementById("enablePushBtn").addEventListener("click", function(){
   });
 });
 function syncReminders(){
-  if(!sb) return;
-  sb.auth.getUser().then(function(res){
+  /* Devuelve siempre una Promise que resuelve true/false, para que quien llama
+     pueda avisar si realmente se guardó en el servidor. OJO: un .insert()/.delete()
+     de Supabase no manda el pedido hasta que se lo "consume" con .then()/await —
+     si se lo deja suelto (sin then ni return), nunca sale el request y el dato
+     nunca llega al servidor, aunque en el celular parezca que se guardó. */
+  if(!sb) return Promise.resolve(true);
+  return sb.auth.getUser().then(function(res){
     var user = res.data && res.data.user;
-    if(!user) return;
-    sb.from("reminders").delete().eq("user_id", user.id).eq("kind", "medicacion").then(function(){
+    if(!user) return false;
+    return sb.from("reminders").delete().eq("user_id", user.id).eq("kind", "medicacion").then(function(delRes){
+      if(delRes && delRes.error) return false;
       var rows = [];
       state.medications.forEach(function(m){
         m.times.forEach(function(t){
           rows.push({ user_id: user.id, kind: "medicacion", label: m.name + (m.dose ? " ("+m.dose+")" : ""), remind_type: "daily_time", daily_time: t + ":00", active: true });
         });
       });
-      if(rows.length > 0){ sb.from("reminders").insert(rows); }
+      if(rows.length === 0) return true;
+      return sb.from("reminders").insert(rows).then(function(insRes){
+        return !(insRes && insRes.error);
+      });
     });
-  });
+  }).catch(function(){ return false; });
 }
 if(sb){ refreshPushStatus(); }
 
@@ -1694,8 +1752,8 @@ document.getElementById("testPushBtn").addEventListener("click", function(){
 });
 
 /* DEEP LINK DESDE LA NOTIFICACION PUSH: #ejercicio=ID */
-(function(){
-  var m = (location.hash || "").match(/^#ejercicio=(\d+)$/);
+function abrirEjercicioPorHash(hash){
+  var m = (hash || "").match(/#ejercicio=(\d+)/);
   if(m && sb){
     sb.from("self_care_exercises").select("title,body").eq("id", m[1]).maybeSingle().then(function(res){
       if(res.data){
@@ -1705,7 +1763,20 @@ document.getElementById("testPushBtn").addEventListener("click", function(){
       }
     });
   }
-})();
+}
+abrirEjercicioPorHash(location.hash);
+/* Si la app ya estaba abierta cuando tocás la notificación, cambiar el hash de
+   afuera (desde sw.js) no vuelve a correr este script, así que el deep link
+   de arriba nunca se ejecutaría solo. sw.js nos manda el link por mensaje
+   apenas detecta que había una ventana abierta, y acá lo abrimos directo. */
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.addEventListener("message", function(event){
+    if(event.data && event.data.type === "ancla-abrir-link" && event.data.url){
+      var hash = String(event.data.url).split("#")[1];
+      abrirEjercicioPorHash(hash ? ("#" + hash) : "");
+    }
+  });
+}
 
 })();
 </script>
