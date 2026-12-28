@@ -566,6 +566,31 @@
         <div class="affirm" id="affirmMsg"></div>
       </div>
       <div class="card">
+        <h3>Tu ejercicio de hoy</h3>
+        <p class="hint">Cada día es un ejercicio distinto para arrancar y para cerrar el día — no tenés que buscarlo, ya está elegido.</p>
+        <div id="exercioMananaBox" style="margin-bottom:16px;">
+          <p class="small" style="font-weight:600;margin-bottom:4px;">☀️ Para arrancar el día</p>
+          <p id="exercioMananaTitle" style="font-weight:600;margin-bottom:2px;">Cargando…</p>
+          <p id="exercioMananaBody" style="margin-bottom:0;"></p>
+        </div>
+        <div id="exercioNocheBox">
+          <p class="small" style="font-weight:600;margin-bottom:4px;">🌙 Para cerrar el día</p>
+          <p id="exercioNocheTitle" style="font-weight:600;margin-bottom:2px;">Cargando…</p>
+          <p id="exercioNocheBody" style="margin-bottom:0;"></p>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Avisame cada día</h3>
+        <p class="hint">Elegí a qué hora querés que te avise con el ejercicio del día — así no depende de que te acuerdes de entrar. Necesitás tu cuenta gratis de "Documentos" (es la misma cuenta).</p>
+        <label class="small">☀️ Hora para el ejercicio de la mañana</label>
+        <input type="time" id="selfCareMananaTime">
+        <button class="btn secondary block" id="saveSelfCareMananaBtn">Guardar</button>
+        <label class="small" style="margin-top:14px;display:block;">🌙 Hora para el ejercicio de la noche</label>
+        <input type="time" id="selfCareNocheTime">
+        <button class="btn secondary block" id="saveSelfCareNocheBtn">Guardar</button>
+        <p class="hint" style="margin-top:8px;margin-bottom:0;">Dejá el horario vacío y guardá para desactivar ese aviso.</p>
+      </div>
+      <div class="card">
         <p class="hint" style="margin-bottom:0;">Cuidar a tu hijo/a también incluye cuidarte a vos. No es egoísmo, es sostén a largo plazo. Al principio, en un momento de colapso o mucho estrés, es normal que estas técnicas no te hagan sentir gran cosa — en ese momento el cuerpo está desbordado y cuesta notar el efecto. El beneficio real aparece cuando las convertís en hábito: practicarlas seguido, incluso en los días tranquilos, es lo que hace que después funcionen mejor cuando más las necesitás.</p>
       </div>
       <div class="card">
@@ -1576,6 +1601,88 @@ function syncReminders(){
   });
 }
 if(sb){ refreshPushStatus(); }
+
+/* EJERCICIO DEL DIA (banco de ejercicios de autocuidado) */
+function dayOfYearAR(){
+  var now = new Date();
+  var shifted = new Date(now.getTime() - 3*60*60*1000); // Argentina es UTC-3 todo el año
+  var startOfYear = Date.UTC(shifted.getUTCFullYear(), 0, 1);
+  var today = Date.UTC(shifted.getUTCFullYear(), shifted.getUTCMonth(), shifted.getUTCDate());
+  return Math.floor((today - startOfYear) / 86400000) + 1;
+}
+function loadTodayExercises(){
+  if(!sb) return;
+  ["manana","noche"].forEach(function(slot){
+    sb.from("self_care_exercises").select("id,title,body").eq("slot", slot).order("sort_order", {ascending:true}).then(function(res){
+      var rows = res.data || [];
+      var prefix = slot === "manana" ? "exercioManana" : "exercioNoche";
+      if(rows.length === 0){ document.getElementById(prefix+"Title").textContent = "Todavía no hay ejercicios cargados."; return; }
+      var pick = rows[dayOfYearAR() % rows.length];
+      document.getElementById(prefix+"Title").textContent = pick.title;
+      document.getElementById(prefix+"Body").textContent = pick.body;
+    });
+  });
+}
+if(sb){ loadTodayExercises(); }
+
+function loadSelfCareReminderTime(kind, inputId){
+  if(!sb) return;
+  sb.auth.getUser().then(function(res){
+    var user = res.data && res.data.user;
+    if(!user) return;
+    sb.from("reminders").select("daily_time").eq("user_id", user.id).eq("kind", kind).eq("active", true).maybeSingle().then(function(r){
+      if(r.data && r.data.daily_time){
+        document.getElementById(inputId).value = String(r.data.daily_time).slice(0,5);
+      }
+    });
+  });
+}
+function saveSelfCareReminderTime(kind, time, label, btn){
+  if(!sb) return;
+  sb.auth.getUser().then(function(res){
+    var user = res.data && res.data.user;
+    if(!user){ showScreen("documentos"); return; }
+    sb.from("reminders").delete().eq("user_id", user.id).eq("kind", kind).then(function(){
+      var p = time ? sb.from("reminders").insert({ user_id:user.id, kind:kind, label:label, remind_type:"daily_time", daily_time: time+":00", active:true }) : Promise.resolve();
+      p.then(function(){
+        if(!btn) return;
+        if(btn._savedTimeout) clearTimeout(btn._savedTimeout);
+        var original = btn.getAttribute("data-original-text") || btn.textContent;
+        btn.setAttribute("data-original-text", original);
+        btn.textContent = time ? "✓ Guardado" : "Desactivado";
+        btn._savedTimeout = setTimeout(function(){ btn.textContent = original; }, 1800);
+      });
+    });
+  });
+}
+document.getElementById("saveSelfCareMananaBtn").addEventListener("click", function(){
+  var btn = document.getElementById("saveSelfCareMananaBtn");
+  var v = document.getElementById("selfCareMananaTime").value;
+  saveSelfCareReminderTime("autocuidado_manana", v, "Tu ejercicio para arrancar el día", btn);
+});
+document.getElementById("saveSelfCareNocheBtn").addEventListener("click", function(){
+  var btn = document.getElementById("saveSelfCareNocheBtn");
+  var v = document.getElementById("selfCareNocheTime").value;
+  saveSelfCareReminderTime("autocuidado_noche", v, "Tu ejercicio para cerrar el día", btn);
+});
+if(sb){
+  loadSelfCareReminderTime("autocuidado_manana", "selfCareMananaTime");
+  loadSelfCareReminderTime("autocuidado_noche", "selfCareNocheTime");
+}
+
+/* DEEP LINK DESDE LA NOTIFICACION PUSH: #ejercicio=ID */
+(function(){
+  var m = (location.hash || "").match(/^#ejercicio=(\d+)$/);
+  if(m && sb){
+    sb.from("self_care_exercises").select("title,body").eq("id", m[1]).maybeSingle().then(function(res){
+      if(res.data){
+        document.getElementById("vosDetailTitle").textContent = res.data.title;
+        document.getElementById("vosDetailBody").innerHTML = "<p>" + escapeHtml(res.data.body) + "</p>";
+        showScreen("vosDetail");
+      }
+    });
+  }
+})();
 
 })();
 </script>
