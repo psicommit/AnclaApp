@@ -734,11 +734,28 @@ function escapeHtml(s){
 function todayStr(){ return new Date().toISOString().slice(0,10); }
 function nowHM(){ var d=new Date(); return (d.getHours()<10?"0":"")+d.getHours()+":"+(d.getMinutes()<10?"0":"")+d.getMinutes(); }
 
-/* NAVIGATION */
-function showScreen(name){
+/* NAVIGATION (coordinada con el botón de volver del celular) */
+var _anclaPopstateNav = false;
+function renderScreenDom(name){
   document.querySelectorAll(".screen").forEach(function(s){ s.classList.remove("active"); });
-  document.getElementById("screen-"+name).classList.add("active");
+  var el = document.getElementById("screen-"+name);
+  if(el) el.classList.add("active");
   window.scrollTo(0,0);
+}
+function showScreen(name){
+  renderScreenDom(name);
+  if(!_anclaPopstateNav){
+    history.pushState({ anclaScreen: name }, "", "#"+name);
+  }
+}
+window.addEventListener("popstate", function(ev){
+  var name = (ev.state && ev.state.anclaScreen) || "menu";
+  _anclaPopstateNav = true;
+  renderScreenDom(name);
+  _anclaPopstateNav = false;
+});
+if(!history.state || !history.state.anclaScreen){
+  history.replaceState({ anclaScreen: "menu" }, "", location.hash || "#menu");
 }
 document.querySelectorAll("[data-go]").forEach(function(el){
   el.addEventListener("click", function(){ showScreen(el.getAttribute("data-go")); closeDrawer(); });
@@ -753,7 +770,7 @@ function closeDrawer(){ document.getElementById("drawerPanel").style.right = "-2
 document.getElementById("menuToggleBtn").addEventListener("click", openDrawer);
 document.getElementById("drawerOverlay").addEventListener("click", closeDrawer);
 document.querySelectorAll("[data-back]").forEach(function(el){
-  el.addEventListener("click", function(){ showScreen("menu"); });
+  el.addEventListener("click", function(){ history.back(); });
 });
 
 /* CUADERNO */
@@ -1245,7 +1262,7 @@ document.querySelectorAll("[data-vos-open]").forEach(function(el){
     openVosDetail(el.getAttribute("data-vos-open"));
   });
 });
-document.getElementById("vosDetailBack").addEventListener("click", function(){ showScreen("vos"); });
+document.getElementById("vosDetailBack").addEventListener("click", function(){ history.back(); });
 
 /* RESPIRACION GUIADA */
 document.getElementById("breathStartBtn").addEventListener("click", function(){
