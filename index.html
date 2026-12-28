@@ -243,8 +243,10 @@
       <div id="alertBanner"></div>
       <div class="card" id="pushCard">
         <h3>Notificaciones reales al celular</h3>
-        <p class="hint" id="pushHint">Activalas para que te avise aunque tengas la app cerrada. Necesitás estar registrada/o (lo mismo que para Documentos).</p>
+        <p class="hint" id="pushHint">Activalas para que te avise aunque tengas la app cerrada. Necesitás estar registrada/o (lo mismo que para Documentos). Al activarlas también se configura solo el aviso diario de tu ejercicio de autocuidado (9:00 y 21:00).</p>
         <button class="btn accent block" id="enablePushBtn">Activar notificaciones en este celular</button>
+        <button class="btn secondary block" id="testPushBtn" style="margin-top:10px;">Probar notificación ahora</button>
+        <p class="hint" id="testPushHint" style="margin-top:8px;margin-bottom:0;"></p>
       </div>
       <div class="card">
         <p class="hint">Los horarios de acá son los que van a sonar como notificación en tu celular (si activaste arriba) — y mientras tengas esta pantalla abierta, también avisan acá.</p>
@@ -602,14 +604,7 @@
       </div>
       <div class="card">
         <h3>Avisame cada día</h3>
-        <p class="hint">Elegí a qué hora querés que te avise con el ejercicio del día — así no depende de que te acuerdes de entrar. Necesitás tu cuenta gratis de "Documentos" (es la misma cuenta).</p>
-        <label class="small">☀️ Hora para el ejercicio de la mañana</label>
-        <input type="time" id="selfCareMananaTime">
-        <button class="btn secondary block" id="saveSelfCareMananaBtn">Guardar</button>
-        <label class="small" style="margin-top:14px;display:block;">🌙 Hora para el ejercicio de la noche</label>
-        <input type="time" id="selfCareNocheTime">
-        <button class="btn secondary block" id="saveSelfCareNocheBtn">Guardar</button>
-        <p class="hint" style="margin-top:8px;margin-bottom:0;">Dejá el horario vacío y guardá para desactivar ese aviso.</p>
+        <p class="hint" style="margin-bottom:0;">Ya está configurado: en cuanto activás las notificaciones (en "Medicación"), te avisamos solas/os — a las 9:00 con el ejercicio para arrancar el día y a las 21:00 con el de cerrarlo. No tenés que elegir ni guardar nada.</p>
       </div>
       <div class="card">
         <p class="hint" style="margin-bottom:0;">Cuidar a tu hijo/a también incluye cuidarte a vos. No es egoísmo, es sostén a largo plazo. Al principio, en un momento de colapso o mucho estrés, es normal que estas técnicas no te hagan sentir gran cosa — en ese momento el cuerpo está desbordado y cuesta notar el efecto. El beneficio real aparece cuando las convertís en hábito: practicarlas seguido, incluso en los días tranquilos, es lo que hace que después funcionen mejor cuando más las necesitás.</p>
@@ -1569,7 +1564,7 @@ function refreshPushStatus(){
     navigator.serviceWorker.getRegistration().then(function(reg){
       if(reg){
         reg.pushManager.getSubscription().then(function(sub){
-          if(sub){ setPushHint("Notificaciones activadas en este celular. Vas a recibir el aviso de la medicación aunque tengas la app cerrada."); if(btn) btn.textContent = "Notificaciones activadas ✓"; }
+          if(sub){ setPushHint("Notificaciones activadas en este celular. Vas a recibir el aviso de la medicación aunque tengas la app cerrada."); if(btn) btn.textContent = "Notificaciones activadas ✓"; ensureAutocuidadoReminders(user.id); }
           else { setPushHint("Activalas para que te avise aunque tengas la app cerrada."); if(btn) btn.textContent = "Activar notificaciones en este celular"; }
         });
       } else if(btn){ btn.textContent = "Activar notificaciones en este celular"; }
@@ -1599,6 +1594,7 @@ document.getElementById("enablePushBtn").addEventListener("click", function(){
     }).then(function(upRes){
       if(upRes && upRes.error){ setPushHint("No se pudo activar: " + upRes.error.message); return; }
       syncReminders();
+      ensureAutocuidadoReminders(user.id);
       refreshPushStatus();
     }).catch(function(err){
       setPushHint("No se pudo activar (" + (err && err.message ? err.message : "revisá los permisos de notificaciones del celular") + ").");
@@ -1646,50 +1642,39 @@ function loadTodayExercises(){
 }
 if(sb){ loadTodayExercises(); }
 
-function loadSelfCareReminderTime(kind, inputId){
-  if(!sb) return;
-  sb.auth.getUser().then(function(res){
-    var user = res.data && res.data.user;
-    if(!user) return;
-    sb.from("reminders").select("daily_time").eq("user_id", user.id).eq("kind", kind).eq("active", true).maybeSingle().then(function(r){
-      if(r.data && r.data.daily_time){
-        document.getElementById(inputId).value = String(r.data.daily_time).slice(0,5);
-      }
+/* Se configura solo (sin que la persona elija horario) apenas activa las notificaciones */
+function ensureAutocuidadoReminders(userId){
+  if(!sb) return Promise.resolve();
+  var defaults = [
+    { kind:"autocuidado_manana", label:"Tu ejercicio para arrancar el día", daily_time:"09:00:00" },
+    { kind:"autocuidado_noche", label:"Tu ejercicio para cerrar el día", daily_time:"21:00:00" }
+  ];
+  return Promise.all(defaults.map(function(d){
+    return sb.from("reminders").select("id").eq("user_id", userId).eq("kind", d.kind).maybeSingle().then(function(r){
+      if(r.data) return; // ya existe, no lo pisamos
+      return sb.from("reminders").insert({ user_id:userId, kind:d.kind, label:d.label, remind_type:"daily_time", daily_time:d.daily_time, active:true });
     });
+  }));
+}
+
+/* Probar notificación ahora (manda un push inmediato, sin esperar al horario) */
+document.getElementById("testPushBtn").addEventListener("click", function(){
+  var btn = document.getElementById("testPushBtn");
+  var hint = document.getElementById("testPushHint");
+  if(!sb){ return; }
+  hint.textContent = "Enviando...";
+  sb.functions.invoke("test-push", {}).then(function(res){
+    if(res.error){
+      hint.textContent = "No se pudo enviar: activá primero las notificaciones de este celular.";
+      return;
+    }
+    var data = res.data || {};
+    if(data.sent > 0){ hint.textContent = "✓ Enviada. Si no te llegó, revisá que el celular tenga permiso de notificaciones para esta app."; }
+    else { hint.textContent = "No se pudo enviar: activá primero las notificaciones de este celular."; }
+  }).catch(function(){
+    hint.textContent = "No se pudo enviar: activá primero las notificaciones de este celular.";
   });
-}
-function saveSelfCareReminderTime(kind, time, label, btn){
-  if(!sb) return;
-  sb.auth.getUser().then(function(res){
-    var user = res.data && res.data.user;
-    if(!user){ showScreen("documentos"); return; }
-    sb.from("reminders").delete().eq("user_id", user.id).eq("kind", kind).then(function(){
-      var p = time ? sb.from("reminders").insert({ user_id:user.id, kind:kind, label:label, remind_type:"daily_time", daily_time: time+":00", active:true }) : Promise.resolve();
-      p.then(function(){
-        if(!btn) return;
-        if(btn._savedTimeout) clearTimeout(btn._savedTimeout);
-        var original = btn.getAttribute("data-original-text") || btn.textContent;
-        btn.setAttribute("data-original-text", original);
-        btn.textContent = time ? "✓ Guardado" : "Desactivado";
-        btn._savedTimeout = setTimeout(function(){ btn.textContent = original; }, 1800);
-      });
-    });
-  });
-}
-document.getElementById("saveSelfCareMananaBtn").addEventListener("click", function(){
-  var btn = document.getElementById("saveSelfCareMananaBtn");
-  var v = document.getElementById("selfCareMananaTime").value;
-  saveSelfCareReminderTime("autocuidado_manana", v, "Tu ejercicio para arrancar el día", btn);
 });
-document.getElementById("saveSelfCareNocheBtn").addEventListener("click", function(){
-  var btn = document.getElementById("saveSelfCareNocheBtn");
-  var v = document.getElementById("selfCareNocheTime").value;
-  saveSelfCareReminderTime("autocuidado_noche", v, "Tu ejercicio para cerrar el día", btn);
-});
-if(sb){
-  loadSelfCareReminderTime("autocuidado_manana", "selfCareMananaTime");
-  loadSelfCareReminderTime("autocuidado_noche", "selfCareNocheTime");
-}
 
 /* DEEP LINK DESDE LA NOTIFICACION PUSH: #ejercicio=ID */
 (function(){
