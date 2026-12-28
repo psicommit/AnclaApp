@@ -102,6 +102,14 @@
   .diagChoice input[type=checkbox]{width:20px;height:20px;flex-shrink:0;margin:0;}
   .srcNote{font-size:0.76rem;color:var(--muted);margin:-6px 0 12px;}
   .srcNote a{color:var(--primary-dark);font-weight:600;text-decoration:none;}
+  .chatMessages{display:flex;flex-direction:column;gap:10px;min-height:120px;max-height:50vh;overflow-y:auto;margin-bottom:12px;}
+  .chatMsg{max-width:86%;padding:10px 14px;border-radius:16px;font-size:0.92rem;line-height:1.35;white-space:pre-wrap;}
+  .chatMsgUser{align-self:flex-end;background:linear-gradient(135deg,var(--primary),var(--c6));color:#fff;border-bottom-right-radius:4px;}
+  .chatMsgBot{align-self:flex-start;background:#F3EFFC;color:var(--text);border-bottom-left-radius:4px;}
+  .chatInputRow{display:flex;gap:8px;align-items:flex-end;}
+  .chatInputRow input[type=text]{margin-bottom:0;}
+  .chatInputRow .btn{width:auto;flex-shrink:0;padding:12px 18px;}
+  .chatInputRow .btn:disabled{opacity:0.6;cursor:default;}
 </style>
 </head>
 <body>
@@ -145,6 +153,7 @@
     <div class="drawerItem" data-go="medicacion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="9.5" width="17" height="7" rx="3.5" transform="rotate(-45 12 12)"/><line x1="9.5" y1="14.5" x2="14.5" y2="9.5"/></svg> Medicación</div>
     <div class="drawerItem" data-go="sueno"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg> Sueño y descanso</div>
     <div class="drawerItem" data-go="turnos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="13" rx="1.5"/><path d="M9 8V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg> Turnos y obra social</div>
+    <div class="drawerItem" data-go="chatbot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-4 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><circle cx="8.5" cy="10.5" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="10.5" r="1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="10.5" r="1" fill="currentColor" stroke="none"/></svg> Preguntale a Ancla</div>
     <div class="drawerItem" data-go="documentos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/></svg> Documentos</div>
     <div class="drawerItem" data-go="recrear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="6.3" y1="6.3" x2="17.7" y2="17.7"/><line x1="17.7" y1="6.3" x2="6.3" y2="17.7"/></svg> Para recrearse</div>
     <div class="drawerItem" data-go="contactos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c0-1.7 1.3-3 3-3s3 1.3 3 3"/><line x1="14" y1="9" x2="18" y2="9"/><line x1="14" y1="13" x2="18" y2="13"/></svg> Contactos</div>
@@ -177,6 +186,7 @@
         <div class="menuCard" data-go="medicacion"><span class="icWrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="9.5" width="17" height="7" rx="3.5" transform="rotate(-45 12 12)"/><line x1="9.5" y1="14.5" x2="14.5" y2="9.5"/></svg></span><span class="lb">Medicación</span><span class="lbSub">Horarios y dosis</span></div>
         <div class="menuCard" data-go="sueno"><span class="icWrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span><span class="lb">Sueño y descanso</span><span class="lbSub">Registro de sueño</span></div>
         <div class="menuCard" data-go="turnos"><span class="icWrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="13" rx="1.5"/><path d="M9 8V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg></span><span class="lb">Turnos y obra social</span><span class="lbSub">Sacar turnos y reclamos</span></div>
+        <div class="menuCard" data-go="chatbot"><span class="icWrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-4 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><circle cx="8.5" cy="10.5" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="10.5" r="1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="10.5" r="1" fill="currentColor" stroke="none"/></svg></span><span class="lb">Preguntale a Ancla</span><span class="lbSub">Dudas de trámites</span></div>
         <div class="menuCard" data-go="documentos"><span class="icWrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/></svg></span><span class="lb">Documentos</span><span class="lbSub">Estudios y órdenes médicas</span></div>
         <div class="menuCard" data-go="recrear"><span class="icWrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="6.3" y1="6.3" x2="17.7" y2="17.7"/><line x1="17.7" y1="6.3" x2="6.3" y2="17.7"/></svg></span><span class="lb">Para recrearse</span><span class="lbSub">Ideas de ocio</span></div>
         <div class="menuCard" data-go="contactos"><span class="icWrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c0-1.7 1.3-3 3-3s3 1.3 3 3"/><line x1="14" y1="9" x2="18" y2="9"/><line x1="14" y1="13" x2="18" y2="13"/></svg></span><span class="lb">Contactos</span><span class="lbSub">Agenda de tu hijo/a</span></div>
@@ -376,6 +386,21 @@
           <span>Este link es la de Ciudad de Buenos Aires. Casi todas las provincias tienen la propia — buscá "Defensoría del Pueblo [tu provincia]". Suelen dar asesoramiento legal gratuito en temas de salud y discapacidad.</span>
         </div>
         <p class="hint" style="margin-bottom:0;">Las asociaciones que aparecen en "Redes de apoyo" también suelen orientar hacia abogados/as con experiencia específica en discapacidad.</p>
+      </div>
+    </div>
+
+    <!-- CHATBOT DE TRAMITES -->
+    <div id="screen-chatbot" class="screen">
+      <div class="topbar"><button class="backBtn" data-back>← Menú</button><span class="screenTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-4 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><circle cx="8.5" cy="10.5" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="10.5" r="1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="10.5" r="1" fill="currentColor" stroke="none"/></svg> Preguntale a Ancla</span></div>
+      <div class="card">
+        <p class="hint" style="margin-bottom:12px;">Para dudas de <b>trámites</b>: CUD, Ley 24.901, reclamos a la obra social, amparo, AUH, pensión por invalidez. No responde sobre diagnóstico, síntomas ni tratamiento — eso es para conversarlo con el profesional que atiende a tu hijo/a.</p>
+        <div id="chatMessages" class="chatMessages">
+          <div class="chatMsg chatMsgBot">Hola 👋 Preguntame lo que necesites sobre trámites y derechos (CUD, obra social, reclamos, AUH, pensión). ¿En qué te puedo ayudar?</div>
+        </div>
+        <div class="chatInputRow">
+          <input type="text" id="chatInput" placeholder="Escribí tu pregunta..." autocomplete="off">
+          <button class="btn" id="chatSendBtn">Enviar</button>
+        </div>
       </div>
     </div>
 
@@ -1749,6 +1774,48 @@ document.getElementById("testPushBtn").addEventListener("click", function(){
   }).catch(function(){
     hint.textContent = "No se pudo enviar: activá primero las notificaciones de este celular.";
   });
+});
+
+/* CHATBOT DE TRAMITES ("Preguntale a Ancla") */
+function appendChatMessage(role, text){
+  var box = document.getElementById("chatMessages");
+  var div = document.createElement("div");
+  div.className = "chatMsg " + (role === "user" ? "chatMsgUser" : "chatMsgBot");
+  div.textContent = text;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  return div;
+}
+var chatSending = false;
+function enviarPreguntaChat(){
+  if(chatSending) return;
+  var input = document.getElementById("chatInput");
+  var question = input.value.trim();
+  if(!question) return;
+  if(!sb){ appendChatMessage("bot", "No se pudo conectar. Probá de nuevo en un rato."); return; }
+  appendChatMessage("user", question);
+  input.value = "";
+  chatSending = true;
+  var sendBtn = document.getElementById("chatSendBtn");
+  sendBtn.disabled = true;
+  var thinkingEl = appendChatMessage("bot", "Pensando...");
+  sb.functions.invoke("ask-ancla", { body: { question: question } }).then(function(res){
+    if(res.error || !res.data || !res.data.answer){
+      thinkingEl.textContent = "No se pudo responder. Probá de nuevo en un rato.";
+      return;
+    }
+    thinkingEl.textContent = res.data.answer;
+  }).catch(function(){
+    thinkingEl.textContent = "No se pudo responder. Probá de nuevo en un rato.";
+  }).finally(function(){
+    chatSending = false;
+    sendBtn.disabled = false;
+    document.getElementById("chatMessages").scrollTop = document.getElementById("chatMessages").scrollHeight;
+  });
+}
+document.getElementById("chatSendBtn").addEventListener("click", enviarPreguntaChat);
+document.getElementById("chatInput").addEventListener("keydown", function(e){
+  if(e.key === "Enter"){ e.preventDefault(); enviarPreguntaChat(); }
 });
 
 /* DEEP LINK DESDE LA NOTIFICACION PUSH: #ejercicio=ID */
