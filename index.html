@@ -65,6 +65,7 @@
   .btn.secondary{background:#EFEAFB;color:var(--primary-dark);box-shadow:none;}
   .btn.accent{background:linear-gradient(135deg,var(--accent),#1FE0C4);box-shadow:0 5px 16px rgba(0,194,168,0.28);}
   .btn.warn{background:linear-gradient(135deg,var(--warn),#FF9E6B);box-shadow:0 5px 16px rgba(255,120,73,0.28);}
+  .btn.danger{background:#fff;color:#D8364A;border:1.5px solid #F3C4CB;box-shadow:none;}
   .btn.block{width:100%;}
   .btn.small{padding:7px 12px;font-size:0.82rem;border-radius:10px;}
   .btn.text{background:none;box-shadow:none;color:var(--primary-dark);font-weight:600;padding:6px 2px 0;text-align:left;font-size:0.85rem;}
@@ -392,6 +393,7 @@
           <button class="btn block" id="docAuthBtn">Crear cuenta</button>
           <p class="hint" id="docAuthMsg" style="margin-top:8px;"></p>
           <p class="hint" style="margin-bottom:0;">¿Ya tenés cuenta? <a href="#" id="docAuthToggle">Ingresar</a></p>
+          <p class="hint" style="margin-top:6px;margin-bottom:0;"><a href="privacidad.html" target="_blank" rel="noopener" style="color:var(--primary-dark);font-weight:700;">Política de privacidad</a></p>
         </div>
       </div>
 
@@ -414,6 +416,11 @@
         <div id="docList"></div>
         <div class="card">
           <button class="btn secondary block" id="docLogoutBtn">Cerrar sesión</button>
+        </div>
+        <div class="card">
+          <p class="hint">Si en algún momento querés dejar de usar Ancla, podés borrar tu cuenta y todo lo que cargaste (documentos, medicación, notas, turnos, contactos, hitos). Es inmediato y no se puede deshacer.</p>
+          <button class="btn danger block" id="deleteAccountBtn">Eliminar mi cuenta y mis datos</button>
+          <p class="hint" id="deleteAccountMsg" style="margin-top:8px;margin-bottom:0;"></p>
         </div>
       </div>
     </div>
@@ -1532,6 +1539,39 @@ if(sb){
          fuera de esta pantalla — sin esto quedaba visible ahí después de cerrar
          sesión, un problema de privacidad en un celular compartido. */
       cudQuickRefresh();
+    });
+  });
+
+  document.getElementById("deleteAccountBtn").addEventListener("click", function(){
+    if(!sb) return;
+    var msgEl = document.getElementById("deleteAccountMsg");
+    var ok1 = window.confirm("Esto borra tu cuenta y TODO lo que cargaste en Ancla (documentos como el CUD, medicación, notas, turnos, contactos, hitos). No se puede deshacer. ¿Querés continuar?");
+    if(!ok1) return;
+    var ok2 = window.confirm("Última confirmación: se borra todo de forma permanente. ¿Eliminar mi cuenta ahora?");
+    if(!ok2) return;
+    var btn = document.getElementById("deleteAccountBtn");
+    btn.disabled = true; btn.style.opacity = "0.6";
+    msgEl.textContent = "Borrando tu cuenta y tus datos...";
+    sb.functions.invoke("delete-account", {}).then(function(res){
+      if(res.error || !res.data || res.data.error){
+        var detalle = (res.data && res.data.error) ? res.data.error : (res.error && res.error.message) || "";
+        msgEl.textContent = "No se pudo completar el borrado" + (detalle ? (": " + detalle) : "") + ". Probá de nuevo en un rato.";
+        btn.disabled = false; btn.style.opacity = "1";
+        return;
+      }
+      sb.auth.signOut().then(function(){
+        document.getElementById("docAppBox").style.display = "none";
+        document.getElementById("docAuthBox").style.display = "block";
+        document.getElementById("docList").innerHTML = "";
+        document.getElementById("docEmail").value = "";
+        document.getElementById("docPass").value = "";
+        cudQuickRefresh();
+        showScreen("menu");
+        alert("Listo: tu cuenta y tus datos fueron eliminados de Ancla.");
+      });
+    }).catch(function(){
+      msgEl.textContent = "No se pudo completar el borrado. Probá de nuevo en un rato.";
+      btn.disabled = false; btn.style.opacity = "1";
     });
   });
 

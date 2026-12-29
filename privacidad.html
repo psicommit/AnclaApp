@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Política de Privacidad — Ancla</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<style>
+  :root{
+    --bg:#F4F1FC; --card:#FFFFFF; --primary:#6C5CE7; --primary-dark:#4B3FB0;
+    --accent:#00C2A8; --text:#241F3A; --muted:#7A7496; --border:#E8E3F8; --c6:#3DA9FC;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:linear-gradient(180deg,#F4F1FC 0%,#ECE6FB 100%);background-attachment:fixed;color:var(--text);line-height:1.6;}
+  #wrap{max-width:720px;margin:0 auto;min-height:100vh;padding-bottom:40px;}
+  header{padding:30px 20px 26px;text-align:center;background:linear-gradient(135deg,var(--primary) 0%,var(--c6) 100%);border-radius:0 0 24px 24px;margin-bottom:8px;box-shadow:0 8px 24px rgba(76,60,180,0.25);}
+  header h1{font-size:1.4rem;margin:0 0 4px;color:#fff;}
+  header p{margin:0;color:rgba(255,255,255,0.88);font-size:0.85rem;}
+  main{padding:4px 20px 24px;}
+  .card{background:var(--card);border-radius:18px;padding:18px 20px;margin-bottom:14px;box-shadow:0 2px 10px rgba(76,60,180,0.08);}
+  h2{font-size:1.05rem;color:var(--primary-dark);margin:0 0 8px;}
+  p,li{font-size:0.94rem;}
+  ul{padding-left:20px;margin:8px 0;}
+  .muted{color:var(--muted);font-size:0.85rem;}
+  a{color:var(--primary-dark);font-weight:700;}
+  .placeholder{background:#FFF3CD;border:1.5px dashed #E0A800;border-radius:10px;padding:8px 10px;font-weight:700;color:#7A5B00;}
+  .back{display:inline-block;margin:16px 20px 0;font-size:0.9rem;}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <h1>Política de Privacidad de Ancla</h1>
+    <p>Última actualización: 28 de diciembre de 2026</p>
+  </header>
+  <a class="back" href="./">← Volver a Ancla</a>
+  <main>
+
+    <div class="card">
+      <h2>¿Qué es Ancla?</h2>
+      <p>Ancla es una aplicación pensada para padres, madres y cuidadores de chicos y chicas con autismo (TEA), TDAH o TDA en Argentina. Ayuda a organizar medicación, turnos, documentos, trámites y recursos. La cuenta la crea y administra un adulto responsable del chico o la chica — Ancla no está pensada para que la usen directamente menores de edad.</p>
+    </div>
+
+    <div class="card">
+      <h2>Qué datos recopilamos</h2>
+      <p>Solo recopilamos lo que vos cargás voluntariamente al usar la app:</p>
+      <ul>
+        <li><b>Datos de cuenta:</b> tu email y una contraseña (si creás una cuenta para guardar documentos o activar notificaciones).</li>
+        <li><b>Datos que cargás sobre el chico o la chica:</b> nombre de medicamentos, dosis y horarios, notas para el médico, hitos, registros de sueño, contactos de referentes (médico, escuela, obra social), turnos, y documentos que subas (por ejemplo el Certificado Único de Discapacidad, órdenes médicas o estudios).</li>
+        <li><b>Datos técnicos mínimos para las notificaciones:</b> si activás los avisos push, tu celular guarda una "suscripción" (un identificador técnico) que usamos únicamente para poder mandarte tus propios recordatorios, aunque tengas la app cerrada. No incluye tu ubicación ni accede a tus contactos o fotos del celular.</li>
+      </ul>
+      <p><b>Lo que NO hacemos:</b> no accedemos a tus contactos, fotos (salvo el archivo que subís vos mismo/a), ubicación ni navegación fuera de la app. Ancla no tiene publicidad ni rastreadores de terceros.</p>
+    </div>
+
+    <div class="card">
+      <h2>Para qué usamos tus datos</h2>
+      <p>Únicamente para que la app funcione: mostrarte lo que vos mismo/a cargaste, mandarte el recordatorio de medicación o de tu ejercicio de autocuidado, y guardar los documentos que subiste para que los tengas siempre a mano. No usamos tus datos para entrenar modelos de inteligencia artificial, no los vendemos, y no los compartimos con terceros con fines comerciales o publicitarios.</p>
+    </div>
+
+    <div class="card">
+      <h2>Dónde vive la información y con quién la compartimos</h2>
+      <p>Ancla guarda la información en la infraestructura de Supabase, un proveedor de base de datos y autenticación, con los servidores ubicados en Sudamérica. Supabase actúa como "encargado del tratamiento": procesa los datos por nuestra cuenta, bajo las mismas reglas de esta política, y no los usa para sus propios fines. No compartimos tus datos con ninguna otra empresa.</p>
+    </div>
+
+    <div class="card">
+      <h2>Cómo protegemos tus datos</h2>
+      <ul>
+        <li><b>Todo viaja cifrado</b> entre tu celular y el servidor (HTTPS/TLS), como en cualquier banco o sitio seguro.</li>
+        <li><b>Cada cuenta ve solo lo suyo:</b> la base de datos tiene reglas de seguridad a nivel de fila (Row Level Security) que hacen que, aunque dos personas usen Ancla, ninguna pueda ver ni modificar los datos de la otra.</li>
+        <li><b>Los documentos (como el CUD) se guardan en un espacio de almacenamiento privado</b>, no público: solo se puede acceder con tu sesión iniciada.</li>
+        <li><b>Las contraseñas nunca se guardan como texto plano:</b> se guardan de forma cifrada (hash), siguiendo las prácticas estándar de seguridad de nuestro proveedor de autenticación.</li>
+        <li>Al cerrar sesión en un celular compartido, la app borra de la pantalla las imágenes sensibles (como la miniatura del CUD) para que no queden visibles.</li>
+      </ul>
+      <p class="muted">Ancla es un proyecto en desarrollo activo y seguimos sumando capas de seguridad con el tiempo.</p>
+    </div>
+
+    <div class="card">
+      <h2>Datos de salud y de menores</h2>
+      <p>Parte de la información que se carga (diagnóstico, medicación, documentos médicos) es información sensible según la Ley N.º 25.326 de Protección de Datos Personales de Argentina, y además pertenece a un chico o chica menor de edad. Por eso la carga y el control de esos datos quedan siempre en manos del adulto responsable que crea la cuenta, nunca del propio chico o chica, y la tratamos con el cuidado adicional que corresponde a datos sensibles.</p>
+    </div>
+
+    <div class="card">
+      <h2>Tus derechos sobre tus datos</h2>
+      <p>De acuerdo a la Ley N.º 25.326, tenés derecho a acceder, rectificar, actualizar y suprimir tus datos personales (derecho de acceso, rectificación y supresión — "habeas data").</p>
+      <ul>
+        <li><b>Para borrar tu cuenta y todos tus datos vos mismo/a, en cualquier momento:</b> entrá a "Documentos" dentro de Ancla y tocá "Eliminar mi cuenta y mis datos". Es inmediato, no se puede deshacer, y borra todo lo que cargaste (documentos, medicación, notas, turnos, contactos, hitos) junto con la cuenta.</li>
+        <li><b>Para cualquier otra consulta sobre tus datos</b> (acceder a ellos, corregirlos, o pedir ayuda si tenés problemas para borrarlos vos mismo/a), podés escribirnos a: <span class="placeholder">[completar: mail de contacto de Ancla]</span></li>
+      </ul>
+      <p>La Agencia de Acceso a la Información Pública, como órgano de control de la Ley N.º 25.326, tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos.</p>
+    </div>
+
+    <div class="card">
+      <h2>Cuánto tiempo guardamos los datos</h2>
+      <p>Mientras tu cuenta exista. Si eliminás tu cuenta desde la app, tus datos se borran de inmediato y de forma permanente, incluida la cuenta de inicio de sesión.</p>
+    </div>
+
+    <div class="card">
+      <h2>Cambios a esta política</h2>
+      <p>Si en el futuro cambiamos algo importante sobre cómo usamos tus datos, lo vamos a reflejar en esta misma página, actualizando la fecha de arriba.</p>
+    </div>
+
+    <div class="card">
+      <h2>Contacto</h2>
+      <p>Para cualquier consulta sobre esta política o sobre tus datos: <span class="placeholder">[completar: mail de contacto de Ancla]</span></p>
+    </div>
+
+  </main>
+</div>
+</body>
+</html>
