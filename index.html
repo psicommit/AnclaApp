@@ -1613,7 +1613,19 @@ function urlBase64ToUint8Array(base64String){
   return outputArray;
 }
 function setPushHint(text){ var el = document.getElementById("pushHint"); if(el) el.textContent = text; }
+function esIOS(){
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+function appInstaladaEnInicio(){
+  return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+}
 function refreshPushStatus(){
+  var btn0 = document.getElementById("enablePushBtn");
+  if(esIOS() && !appInstaladaEnInicio()){
+    setPushHint("En iPhone, para recibir los avisos aunque tengas la app cerrada, primero hay que instalar Ancla: tocá el botón de compartir (⬆️) en Safari y elegí \"Agregar a pantalla de inicio\". Después abrila desde ese ícono nuevo (no desde Safari) y volvé a esta pantalla para activarlas.");
+    if(btn0){ btn0.textContent = "Agregá Ancla a tu pantalla de inicio primero"; btn0.disabled = true; btn0.style.opacity = "0.6"; }
+    return;
+  } else if(btn0){ btn0.disabled = false; btn0.style.opacity = "1"; }
   if(!("serviceWorker" in navigator) || !("PushManager" in window)){
     setPushHint("Este navegador no soporta notificaciones push. Probá desde el celular con Chrome o Safari actualizado.");
     return;
@@ -1639,6 +1651,7 @@ function refreshPushStatus(){
 }
 document.getElementById("enablePushBtn").addEventListener("click", function(){
   if(!sb){ return; }
+  if(esIOS() && !appInstaladaEnInicio()){ refreshPushStatus(); return; }
   sb.auth.getUser().then(function(res){
     var user = res.data && res.data.user;
     if(!user){ showScreen("documentos"); return; }
