@@ -385,7 +385,7 @@
       <div class="topbar"><button class="backBtn" data-back>← Menú</button><span class="screenTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/></svg> Documentos</span></div>
 
       <div id="docAuthBox" class="card">
-        <p class="hint">Guardá fotos de órdenes médicas y resultados de estudios en un lugar seguro, en la nube — los vas a poder ver desde cualquier celular. (Tu CUD lo guardás arriba de todo, en la pantalla principal.) Para esto necesitás una cuenta gratis — solo vos ves tus documentos.</p>
+        <p class="hint">Guardá fotos de órdenes médicas y resultados de estudios en un lugar seguro, en la nube — los vas a poder ver desde cualquier celular. (Tu CUD lo guardás arriba de todo, en la pantalla principal.) Iniciando sesión, además, lo que cargues en Medicación, Cuaderno, Sueño, Turnos, Contactos e Hitos también queda guardado en la nube y te acompaña si cambiás de celular — sin cuenta, esas secciones quedan solo en este celular. Es gratis, y solo vos ves tus datos.</p>
         <div id="docAuthForms">
           <h3 id="docAuthTitle">Crear cuenta</h3>
           <input type="text" id="docEmail" placeholder="Tu email">
@@ -731,7 +731,7 @@ function loadState(){
     }
   }catch(e){}
 }
-function saveState(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){} }
+function saveState(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){} scheduleCloudPush(); }
 loadState();
 
 function uid(){ return Math.random().toString(36).slice(2,10); }
@@ -1438,6 +1438,66 @@ var SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZ
 var sb = (window.supabase && window.supabase.createClient) ? window.supabase.createClient(SB_URL, SB_KEY) : null;
 var docAuthMode = "signup";
 
+/* SINCRONIZACION EN LA NUBE (cuenta -> todos los celulares)
+   Mientras no hay sesion iniciada, todo esto sigue viviendo solo en este
+   celular (localStorage), como siempre. Apenas alguien inicia sesion,
+   ademas de guardarse ahi, cada cambio se sube a Supabase (tabla
+   "app_state", una fila por usuaria con todo su estado en una sola
+   columna jsonb) para que lo recupere desde cualquier otro celular. */
+var CLOUD_STATE_FIELDS = ["entries","selfCare","docNotes","medications","medsTaken","sleep","obraSocial","sleepRoutine","appointments","contacts","profile","crisisPlan","milestones","diagnosisFilter"];
+var cloudStateLoaded = false;
+var cloudSyncTimer = null;
+
+function cloudStateSnapshot(){
+  var out = {};
+  CLOUD_STATE_FIELDS.forEach(function(k){ out[k] = state[k]; });
+  return out;
+}
+function pushCloudState(){
+  if(!sb || !cloudStateLoaded) return;
+  sb.auth.getUser().then(function(res){
+    var user = res.data && res.data.user;
+    if(!user) return;
+    sb.from("app_state").upsert({ user_id: user.id, data: cloudStateSnapshot(), updated_at: new Date().toISOString() }).then(function(){});
+  });
+}
+function scheduleCloudPush(){
+  if(!sb) return;
+  if(cloudSyncTimer) clearTimeout(cloudSyncTimer);
+  cloudSyncTimer = setTimeout(pushCloudState, 800);
+}
+function refreshAllViewsAfterCloudChange(){
+  renderEntries(); renderDocNotes(); renderMeds(); renderSleep(); renderAppts(); renderContacts();
+  fillOs(); fillSleepRoutine(); renderSelfCare(); fillDiagCheckboxes(); applyDiagFilter(); checkMedAlerts();
+}
+function clearLocalDataOnLogout(){
+  state.entries = []; state.selfCare = { lastDate:"", streak:0 }; state.docNotes = [];
+  state.medications = []; state.medsTaken = {}; state.sleep = [];
+  state.obraSocial = { name:"", phone:"", website:"" }; state.sleepRoutine = { time:"" };
+  state.appointments = []; state.contacts = [];
+  state.profile = { name:"", age:"", communication:"", likes:"", calms:"", avoid:"", medical:"", emergency:"" };
+  state.crisisPlan = { signs:"", during:"", avoid:"", after:"", emergency:"" };
+  state.milestones = [];
+  /* el filtro de diagnostico es una preferencia del celular, no de la cuenta: se respeta tal cual estaba */
+  saveState();
+  refreshAllViewsAfterCloudChange();
+}
+function loadCloudState(userId){
+  return sb.from("app_state").select("data").eq("user_id", userId).maybeSingle().then(function(res){
+    if(res.data && res.data.data){
+      var d = res.data.data;
+      CLOUD_STATE_FIELDS.forEach(function(k){ if(d[k] !== undefined) state[k] = d[k]; });
+      cloudStateLoaded = true;
+      saveState();
+      refreshAllViewsAfterCloudChange();
+    } else {
+      /* primera vez que esta cuenta sincroniza: subimos lo que ya habia en este celular */
+      cloudStateLoaded = true;
+      pushCloudState();
+    }
+  });
+}
+
 function docSetMsg(text, isError){
   var el = document.getElementById("docAuthMsg");
   if(!el) return;
@@ -1478,8 +1538,10 @@ if(sb){
     document.getElementById("docAuthBox").style.display = "none";
     document.getElementById("docAppBox").style.display = "block";
     sb.auth.getUser().then(function(res){
-      var email = res.data && res.data.user ? res.data.user.email : "";
+      var user = res.data && res.data.user;
+      var email = user ? user.email : "";
       document.getElementById("docWhoAmI").textContent = "Conectado como: " + email;
+      if(user){ loadCloudState(user.id); }
     });
     docLoadList();
     cudQuickRefresh();
@@ -1537,7 +1599,12 @@ if(sb){
       document.getElementById("docPass").value = "";
       /* El CUD (miniatura y botón "Ver/actualizar") vive también en el inicio,
          fuera de esta pantalla — sin esto quedaba visible ahí después de cerrar
-         sesión, un problema de privacidad en un celular compartido. */
+         sesión, un problema de privacidad en un celular compartido. Por la
+         misma razón, al cerrar sesión se borra de este celular todo lo que
+         vino de la cuenta (ya quedó a salvo en la nube): medicación, cuaderno,
+         sueño, turnos, contactos, etc. */
+      cloudStateLoaded = false;
+      clearLocalDataOnLogout();
       cudQuickRefresh();
     });
   });
@@ -1565,6 +1632,8 @@ if(sb){
         document.getElementById("docList").innerHTML = "";
         document.getElementById("docEmail").value = "";
         document.getElementById("docPass").value = "";
+        cloudStateLoaded = false;
+        clearLocalDataOnLogout();
         cudQuickRefresh();
         showScreen("menu");
         alert("Listo: tu cuenta y tus datos fueron eliminados de Ancla.");
